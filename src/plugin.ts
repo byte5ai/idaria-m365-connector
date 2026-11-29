@@ -2,7 +2,7 @@ import type {
   FacilitationFollowupService,
   GrantVerificationService,
   PluginContext,
-} from '@omadia/plugin-api';
+} from '@idaria/plugin-api';
 
 import {
   MICROSOFT365_SERVICE_NAME,
@@ -28,7 +28,7 @@ import {
 } from './teamsProvisioner/index.js';
 
 /**
- * @omadia/integration-microsoft365 — plugin entry point.
+ * @idaria/integration-microsoft365 — plugin entry point.
  *
  * `kind: integration`. Exposes three things to the kernel on activate():
  *
@@ -43,12 +43,12 @@ import {
  * 2. The `teamsProvisioner` service (`TeamsProvisionerAccessor`, capability
  *    `teamsProvisioner@1`) — per-agent Teams bot provisioning (Entra app +
  *    Azure bot + app package + catalog + team install) for the agent factory
- *    (byte5ai/omadia#863-865).
+ *    (byte5ai/idaria#863-865).
  *
  * 3. The `facilitation.followup` service (`FacilitationFollowupService` from
- *    `@omadia/plugin-api`, capability `facilitation.followup@1`) — free/busy,
+ *    `@idaria/plugin-api`, capability `facilitation.followup@1`) — free/busy,
  *    invitations and protocol mail for native facilitators
- *    (byte5ai/omadia#2043), app-only and limited to the people each call's
+ *    (byte5ai/idaria#2043), app-only and limited to the people each call's
  *    grant lists. Needs the OPTIONAL setup field
  *    `facilitation_organizer_mailbox`; without it the service is still
  *    published and answers `not_configured`.
@@ -148,7 +148,7 @@ export async function activate(
       credential: { tenantId, clientId, clientSecret },
     }),
     // Looked up at every call: the kernel publishes the service after this
-    // plugin activates, and a kernel before byte5ai/omadia#2078 has none.
+    // plugin activates, and a kernel before byte5ai/idaria#2078 has none.
     grantVerification: () =>
       ctx.services.get<GrantVerificationService>(GRANT_VERIFICATION_SERVICE_NAME),
     log: (msg) => ctx.log(msg),

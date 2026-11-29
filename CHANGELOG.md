@@ -3,11 +3,23 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## 0.13.0
+
+<!-- rebrand-keep:start -->
+### Product rename omadia -> idaria
+
+- The plugin id is now `@idaria/integration-microsoft365` (was `@omadia/integration-microsoft365`). Hard cut, no alias for the old id. Consumers that name it (`depends_on`, `requires`, `service_types.from`) must use the new id.
+- The peer dependency moved from `@omadia/plugin-api` to `@idaria/plugin-api`; `tsconfig` paths and the test bundle externals follow.
+- Kept on purpose: `PUBLISHER_APP_UNIQUE_NAME_PREFIX` stays `omadia-teams-publisher`. It is the Entra `uniqueName` (`omadia-teams-publisher-<tenantId>`) by which `ensurePublisherApp` finds the tenant's existing publisher app again; renaming it would register a second app in every tenant.
+<!-- rebrand-keep:end -->
+- Renamed labels: the publisher app's default display name is now `idaria Teams App Publisher`. It is only used when the app is created; an existing publisher app keeps its portal name. The Bot Connector probe sends the fabricated member id `29:idaria-probe` (nothing stores or compares it).
+- Unchanged: services (`microsoft365.graph`, `teamsProvisioner`, `facilitation.followup`), setup fields, vault keys, behaviour.
+
 ## 0.12.1
 
 ### Fixed
 
-- `provides:` now lists `microsoft365.graph@1`, the versioned ref of the `microsoft365.graph` service type. The Plugin Builder derives a generated agent's `requires:` from the provider's `provides:` major (byte5ai/omadia#1779); without this entry a builder draft reading Graph failed codegen ("declares no 'microsoft365.graph@<major>' under provides:"), and before that the installed agent failed to activate with `capability_not_declared`. Existing consumers (the Teams channel, the calendar tools) are unaffected: they keep reaching the service as before.
+- `provides:` now lists `microsoft365.graph@1`, the versioned ref of the `microsoft365.graph` service type. The Plugin Builder derives a generated agent's `requires:` from the provider's `provides:` major (byte5ai/idaria#1779); without this entry a builder draft reading Graph failed codegen ("declares no 'microsoft365.graph@<major>' under provides:"), and before that the installed agent failed to activate with `capability_not_declared`. Existing consumers (the Teams channel, the calendar tools) are unaffected: they keep reaching the service as before.
 
 ## 0.12.0
 
@@ -18,7 +30,7 @@ Versions before 0.9.1 are described in the commit history and in the
 
 ## 0.11.0
 
-Spec 2042 plugin boundary (byte5ai/omadia#2053). No tools are registered by this plugin (service-only), so there are no `capabilities:` entries to add.
+Spec 2042 plugin boundary (byte5ai/idaria#2053). No tools are registered by this plugin (service-only), so there are no `capabilities:` entries to add.
 
 ### Changed
 
@@ -31,7 +43,7 @@ All network goes through global `fetch` or SDKs with their own transport, not `c
 
 ## 0.10.0
 
-The connector verifies the kernel-issued grant (byte5ai/omadia#2078, spec 2043
+The connector verifies the kernel-issued grant (byte5ai/idaria#2078, spec 2043
 §5.11, M1 of the spec alignment). Verified against a fake kernel service and a
 fake Graph; nothing ran against a kernel or a tenant.
 
@@ -83,7 +95,7 @@ fake Graph; nothing ran against a kernel or a tenant.
 
 ## 0.9.3
 
-Fix for rollout defect D22 of native facilitators (byte5ai/omadia#2043).
+Fix for rollout defect D22 of native facilitators (byte5ai/idaria#2043).
 Verified against a fake Graph; nothing ran against a tenant.
 
 ### Fixed
@@ -110,7 +122,7 @@ Verified against a fake Graph; nothing ran against a tenant.
 
 ## 0.9.2
 
-Fixes for rollout defect D10 of native facilitators (byte5ai/omadia#2043): after
+Fixes for rollout defect D10 of native facilitators (byte5ai/idaria#2043): after
 a reset, the next provisioning produced a bot the Bot Connector rejects with 401
 for good, while Azure reported it healthy. The cause was a chain: a purge asked
 milliseconds after the delete answered `already-absent`, the next run restored
@@ -123,7 +135,7 @@ Resource Manager and the Bot Connector; nothing ran against a tenant.
 - **`probeBot({ appId })`**: asks the Bot Connector, as the bot, whether it knows
   the bot. `rejected` for a Connector 401 or an `invalid_client` at the token
   endpoint, `known` for any 2xx or a 400/403/404/405, `unverified` otherwise.
-  The kernel calls it when present (byte5ai/omadia#2097). Not verified against
+  The kernel calls it when present (byte5ai/idaria#2097). Not verified against
   a tenant: what a healthy bot answers for the fabricated member id the probe
   sends; details in `docs/teams-provisioner.md`.
 - **`findDeletedAppRegistration({ appId })`**: looks for an application in the
@@ -158,7 +170,7 @@ Resource Manager and the Bot Connector; nothing ran against a tenant.
 ## 0.9.1
 
 Fixes for two defects of the Teams provisioner found at the rollout of native
-facilitators (byte5ai/omadia#2043, defects D7 and D8), and a packaging check.
+facilitators (byte5ai/idaria#2043, defects D7 and D8), and a packaging check.
 No tenant was available for these changes: they are verified against a fake
 Graph, the error body being the one Graph answered at the rollout.
 
@@ -180,7 +192,7 @@ Graph, the error body being the one Graph answered at the rollout.
   `clientRequestId` and `body` (at most 4,000 characters). Redacted like the
   message. It holds what the API answered, never a token and never the request
   body. The kernel reads `code`, `innerCode`, `message` and `body`
-  (byte5ai/omadia#2095).
+  (byte5ai/idaria#2095).
 - **The chat listing pages to the end (D8).** `listChats` stopped after 20
   pages and returned what it had as if it were everything; on a tenant with
   more than 725 chats the picker's list was short without a sign. It now

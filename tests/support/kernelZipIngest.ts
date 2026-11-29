@@ -1,7 +1,7 @@
-// The kernel's plugin zip ingest, mirrored (byte5ai/omadia
+// The kernel's plugin zip ingest, mirrored (byte5ai/idaria
 // `middleware/src/plugins/zipExtractor.ts`, default plugin-package limits).
 //
-// Same module as in omadia-channel-teams, whose 0.36.0 shipped a file without
+// Same module as in idaria-channel-teams, whose 0.36.0 shipped a file without
 // an extension and was refused by every kernel with `422
 // zip.forbidden_extension`: nothing there had ever pushed the real zip through
 // those rules. This connector had no such check either. This module holds the

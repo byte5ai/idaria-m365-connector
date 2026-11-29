@@ -1,6 +1,6 @@
 /**
  * Delegated (user) authentication for the ONE provisioning step that cannot
- * run app-only: the tenant app-catalog upload (byte5ai/omadia#924).
+ * run app-only: the tenant app-catalog upload (byte5ai/idaria#924).
  *
  * WHY THIS EXISTS AT ALL. `POST /appCatalogs/teamsApps` is delegated-only —
  * Graph's own reference lists application permissions as "Not supported." for
@@ -12,7 +12,7 @@
  * app-only; only the upload rides a user token.
  *
  * WHY DEVICE CODE AND NOT AUTHORIZATION CODE. A redirect flow needs a redirect
- * URI registered in Entra per deployment URL. omadia is self-hosted, every
+ * URI registered in Entra per deployment URL. idaria is self-hosted, every
  * instance answers on a different host, and moving an instance would silently
  * break the flow until someone edited the app registration. The device
  * authorization grant (RFC 8628) has no redirect URI at all, so the same
@@ -140,7 +140,7 @@ const MAX_REASON_LENGTH = 200;
 /**
  * Probes spent waiting for a freshly created publisher app to be usable at the
  * LOGIN endpoint. Same Entra eventual consistency that bit the app-registration
- * step (byte5ai/omadia#916), one layer further out: Graph can already serve the
+ * step (byte5ai/idaria#916), one layer further out: Graph can already serve the
  * new application while `login.microsoftonline.com` still answers
  * `unauthorized_client`, because the sign-in stack replicates separately from
  * the directory. Without this the very first sign-in after install fails.

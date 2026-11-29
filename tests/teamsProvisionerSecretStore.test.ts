@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   CapabilityUnavailableError,

@@ -1,10 +1,10 @@
 <div align="center">
 
-# @omadia/integration-microsoft365
+# @idaria/integration-microsoft365
 
-### Shared Microsoft Graph layer for omadia's Microsoft 365 consumers: app-auth client, on-behalf-of user-token client, Calendar client, and a slot cache.
+### Shared Microsoft Graph layer for idaria's Microsoft 365 consumers: app-auth client, on-behalf-of user-token client, Calendar client, and a slot cache.
 
-A **Microsoft 365** integration for [omadia](https://github.com/byte5ai/omadia).
+A **Microsoft 365** integration for [idaria](https://github.com/byte5ai/idaria).
 It publishes the `microsoft365.graph` service (`Microsoft365Accessor`) to the
 service registry, consumed by the Teams channel and calendar-related tools.
 
@@ -45,7 +45,7 @@ Graph client via the service registry.
    `Calendars.Read`, `Mail.Read`, `User.Read.All`, `Files.Read.All`) → **Grant
    admin consent**.
 5. For the Teams provisioning capability (`teamsProvisioner@1` — one bot
-   identity per omadia agent, see
+   identity per idaria agent, see
    [`docs/teams-provisioner.md`](docs/teams-provisioner.md)) additionally add
    these **application** permissions:
    - `Application.ReadWrite.OwnedBy` — create the per-agent Entra app
@@ -153,7 +153,7 @@ against a mirror of the kernel's zip ingest rules
 with `422 zip.forbidden_extension` fails here and not after publishing.
 Changes per version: [`CHANGELOG.md`](./CHANGELOG.md).
 
-`@omadia/plugin-api` is a **peer dependency**, provided by the omadia host at
+`@idaria/plugin-api` is a **peer dependency**, provided by the idaria host at
 runtime. For local typechecking, `tsconfig.json` maps it to
 `../odoo-bot/middleware/packages/plugin-api/dist` — check out `odoo-bot`
 alongside this repo, or adjust the `paths` entry to your local plugin-api

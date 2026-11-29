@@ -1,7 +1,7 @@
 /**
  * Single token+fetch choke point for every Graph and ARM call of the
- * `teamsProvisioner@1` capability (epic byte5ai/omadia#860, capability issue
- * byte5ai/omadia-m365-connector#3).
+ * `teamsProvisioner@1` capability (epic byte5ai/idaria#860, capability issue
+ * byte5ai/idaria-m365-connector#3).
  *
  * Every provisioning verb — `POST /applications`, `addPassword`,
  * `servicePrincipals`, the ARM `PUT .../botServices/{name}` (incl. the
@@ -16,7 +16,7 @@
  *   signal the step units map to `Idempotent<T>` `'already-existed'`. Some
  *   APIs report a duplicate WITHOUT a 409 — Entra answers a taken
  *   `uniqueName` on `POST /applications` with **400 Request_BadRequest**
- *   (byte5ai/omadia#916) — so a request may declare extra
+ *   (byte5ai/idaria#916) — so a request may declare extra
  *   {@link ProvisioningConflictRule}s that map onto the same signal.
  * - 429 → backoff honouring the `Retry-After` header (never a fixed sleep);
  *   exhausted budget → {@link ProvisioningThrottledError}.
@@ -27,7 +27,7 @@
  * and the optional dedicated ARM service principal never collide.
  *
  * ONE EXCEPTION, and only one: `ProvisioningRequest.bearerToken`
- * (byte5ai/omadia#924). `POST /appCatalogs/teamsApps` is delegated-only in
+ * (byte5ai/idaria#924). `POST /appCatalogs/teamsApps` is delegated-only in
  * Graph — application permissions are documented as "Not supported." and the
  * field test confirms the upload is refused for an app-only token that the
  * catalog LOOKUP accepts. That one verb therefore carries a user token supplied
@@ -60,7 +60,7 @@ import { redactSecrets } from './redact.js';
  *
  * `truncate` alone was enough while every credential this layer handled was a
  * client secret it never read back. Since the delegated catalog upload
- * (byte5ai/omadia#924) a bearer token travels on requests here, and a 4xx body
+ * (byte5ai/idaria#924) a bearer token travels on requests here, and a 4xx body
  * — or an identity-platform body reached through this path — can echo one. The
  * redaction runs on the ERROR path only, so the success path pays nothing.
  */
@@ -71,7 +71,7 @@ function safeDetail(bodyText: string): string {
 /**
  * How much of an error body a message keeps. It was 200 until 0.9.0, which cut
  * a Teams answer in the middle of the URL that named the failing check
- * (byte5ai/omadia#2043, rollout defect D7). A Graph error envelope with its
+ * (byte5ai/idaria#2043, rollout defect D7). A Graph error envelope with its
  * request ids is well under 2,000 characters.
  */
 const ERROR_DETAIL_MAX_CHARS = 2000;
@@ -133,7 +133,7 @@ const DEFAULT_BACKOFF_BASE_MS = 1000;
  * hints of hours (or an HTTP-date far in the future); sleeping that long
  * inside a provisioning job is an unbounded hang. A 429 hint above this cap
  * aborts with {@link ProvisioningThrottledError} carrying the full
- * `retryAfterSeconds` so the job runner (byte5ai/omadia#864) reschedules;
+ * `retryAfterSeconds` so the job runner (byte5ai/idaria#864) reschedules;
  * long-running-poll pacing hints are clamped to the cap instead.
  */
 const MAX_BACKOFF_MS = 60_000;
@@ -191,7 +191,7 @@ export interface ProvisioningRequest {
    * Use THIS bearer token instead of the app-only one from the token cache.
    *
    * Exists for exactly one verb: `POST /appCatalogs/teamsApps`, which Graph
-   * supports for DELEGATED permissions only (byte5ai/omadia#924). Everything
+   * supports for DELEGATED permissions only (byte5ai/idaria#924). Everything
    * else stays app-only, so this stays an opt-in override rather than a mode.
    *
    * SECRET. Never logged, never put into an error message, never cached — the
@@ -360,7 +360,7 @@ export class ProvisioningHttp {
 
     for (let attempt = 0; ; attempt += 1) {
       // An explicit bearer token REPLACES the app-only one; it is never merged
-      // with it and never cached (byte5ai/omadia#924).
+      // with it and never cached (byte5ai/idaria#924).
       const token = req.bearerToken ?? (await this.accessToken(req.resource));
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,

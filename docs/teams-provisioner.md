@@ -2,13 +2,13 @@
 
 Status: **spec-first** (this document lands before any capability code — it is
 the contract the W0b/W1b implementation units build against).
-Epic: [byte5ai/omadia#860](https://github.com/byte5ai/omadia/issues/860) ·
-capability issue [byte5ai/omadia-m365-connector#3](https://github.com/byte5ai/omadia-m365-connector/issues/3) ·
-credentials issue [byte5ai/omadia-m365-connector#2](https://github.com/byte5ai/omadia-m365-connector/issues/2).
+Epic: [byte5ai/idaria#860](https://github.com/byte5ai/idaria/issues/860) ·
+capability issue [byte5ai/idaria-m365-connector#3](https://github.com/byte5ai/idaria-m365-connector/issues/3) ·
+credentials issue [byte5ai/idaria-m365-connector#2](https://github.com/byte5ai/idaria-m365-connector/issues/2).
 
 ## Goal
 
-Run multiple omadia agents as separate named bot identities in the same
+Run multiple idaria agents as separate named bot identities in the same
 Microsoft Teams channel: **1 agent = 1 Entra app + 1 Azure bot + 1 generated
 Teams app package**. The M365 connector gains a `teamsProvisioner@1`
 capability covering the full chain:
@@ -21,7 +21,7 @@ capability covering the full chain:
 
 The provisioning **state machine** (ordering, persistence, retries across
 steps) lives middleware-side in the agent factory
-(byte5ai/omadia#863–#865); this capability exposes exactly the individual
+(byte5ai/idaria#863–#865); this capability exposes exactly the individual
 steps, keeping the public surface minimal and typed.
 
 ## Invariants
@@ -37,7 +37,7 @@ steps, keeping the public surface minimal and typed.
 
 ## Service naming
 
-Two-constant split, mirroring `transcription.ts` in `@omadia/plugin-api`:
+Two-constant split, mirroring `transcription.ts` in `@idaria/plugin-api`:
 
 | Constant | Value | Used as |
 |---|---|---|
@@ -89,7 +89,7 @@ exhausted 429 backoff → `ProvisioningThrottledError`.
 
 `uninstallFromTeam({ teamId, teamsAppId })` on the shipped
 `TeamsProvisionerAccessor` is the reverse of `installToTeam`
-(byte5ai/omadia#900): it removes an agent's Teams app from ONE team, keyed by
+(byte5ai/idaria#900): it removes an agent's Teams app from ONE team, keyed by
 the same `(teamId, teamsAppId)` pair the install is idempotent on.
 
 Graph deletes an installation by its **installation id**, not by the catalog
@@ -203,7 +203,7 @@ an inference from neighbours rather than an observed fact. The step therefore
 treats **both** 409 and a Bad-Request-shaped duplicate (400 carrying the
 `Conflict` code, or an `already exists` / `already installed` message) as
 `'already-existed'` — Entra set the 400-shaped-duplicate precedent on
-`POST /applications` (byte5ai/omadia#916). An ordinary 400 still fails.
+`POST /applications` (byte5ai/idaria#916). An ordinary 400 still fails.
 
 **Two things behave differently from the team direction, on purpose:**
 
@@ -267,7 +267,7 @@ point maps a matching status/code/message onto the same
 `{ kind: 'conflict' }` result. See `UNIQUE_NAME_CONFLICT_RULES` in
 `src/teamsProvisioner/directory.ts`.
 
-### Entra replication and the recycle bin (byte5ai/omadia#916)
+### Entra replication and the recycle bin (byte5ai/idaria#916)
 
 Two Entra behaviours the app-registration step has to survive, both found on
 the first real run against a customer tenant:
@@ -286,7 +286,7 @@ the same way and retried on the same budget. The registration was written
 seconds earlier with `Application.ReadWrite.OwnedBy`, so the permission is
 granted; what has not arrived yet is the new object's owner. Until 0.9.2 that
 403 was reported as `ConsentMissingError` and sent the operator to a tenant
-administrator (byte5ai/omadia#2043 D22). An exhausted budget raises
+administrator (byte5ai/idaria#2043 D22). An exhausted budget raises
 `DirectoryReplicationError` with `lastStatus: 403`. A 403 on
 `POST /applications` or on the `uniqueName` lookup is still missing consent.
 
@@ -303,7 +303,7 @@ replication budget, the step raises `UniqueNameReservedError`, whose message
 says *why* the name is unavailable and which object to act on — instead of a
 bare "already exists" about an object the operator cannot find.
 
-### A deleted identity is over (since 0.9.2, byte5ai/omadia#2043 D10)
+### A deleted identity is over (since 0.9.2, byte5ai/idaria#2043 D10)
 
 At the rollout of native facilitators a reset soft-deleted an app registration
 and asked for the purge milliseconds later. The tombstone had not replicated
@@ -363,7 +363,7 @@ probe runs into.
    `teams_bot_password:<appId>`, `scope=https://api.botframework.com/.default`
    ([Authenticate requests with the Bot Connector API](https://learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-authentication), single-tenant).
 2. `POST https://smba.trafficmanager.net/teams/v3/conversations` with
-   `{ bot: { id: "28:<appId>" }, members: [{ id: "29:omadia-probe" }], channelData: { tenant: { id } }, isGroup: false }`
+   `{ bot: { id: "28:<appId>" }, members: [{ id: "29:idaria-probe" }], channelData: { tenant: { id } }, isGroup: false }`
    (body shape from [Send proactive messages](https://learn.microsoft.com/microsoftteams/platform/bots/how-to/conversations/send-proactive-messages)).
    The member does not exist, so nothing can be created.
 
@@ -446,7 +446,7 @@ Graph/ARM error envelope: `code`, `innerCode`, `message`, `requestId`,
 2,000 characters, body 4,000); none holds a token or the request body. A caller
 classifies on these fields, not on the message text. The message keeps up to
 2,000 characters of the body (200 until 0.9.0, which cut a Teams consent
-refusal before its reason; byte5ai/omadia#2043 D7).
+refusal before its reason; byte5ai/idaria#2043 D7).
 
 ### Install-target listings and their bounds (since 0.9.1)
 
@@ -480,13 +480,13 @@ are optional — absence triggers registration-only mode, never a crash.
 
 ## Consumers
 
-The middleware agent factory (byte5ai/omadia#863–#865) resolves the service
+The middleware agent factory (byte5ai/idaria#863–#865) resolves the service
 via the registry and drives the chain; the channel-teams installer units
 (W2) consume the install step's results.
 
 ## Testing
 
-`npm test` → `scripts/test.mjs` (ported from `omadia-channel-teams`): esbuild
+`npm test` → `scripts/test.mjs` (ported from `idaria-channel-teams`): esbuild
 transpiles `tests/*.test.ts` into `.test-build/`, then `node --test` runs
 them. `tests/` sits outside `tsconfig`'s `include` (`src/**/*.ts`), so tests
 never leak into `dist/`.

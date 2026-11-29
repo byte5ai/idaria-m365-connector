@@ -1,6 +1,6 @@
 /**
  * Which app ids already had an Azure bot resource that was deleted
- * (since 0.9.2, byte5ai/omadia#2043 rollout defect D10).
+ * (since 0.9.2, byte5ai/idaria#2043 rollout defect D10).
  *
  * A bot resource re-created under such an app id is rejected by the Bot
  * Connector with 401 for good, while Azure Resource Manager reports it
@@ -16,7 +16,7 @@
  * still covers a delete and a create within one process.
  */
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 /** Vault-key prefix of the retired-app-id records. */
 export const TEAMS_RETIRED_BOT_APP_PREFIX = 'teams_retired_bot_app';

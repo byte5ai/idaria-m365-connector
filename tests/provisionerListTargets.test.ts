@@ -518,7 +518,7 @@ describe('InstallTargetsClient.listChats', () => {
   });
 });
 
-// byte5ai/omadia#2043, rollout defect D8. On a real tenant the chat listing
+// byte5ai/idaria#2043, rollout defect D8. On a real tenant the chat listing
 // stopped after 20 pages with 725 chats and returned that short list as if it
 // were all of them, with `$expand=members` on every page.
 describe('InstallTargetsClient.listChats: paging to the end, honestly (0.9.1)', () => {

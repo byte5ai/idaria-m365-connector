@@ -56,7 +56,7 @@ function fakeCtx(
 
 const FULL_CORE_CONFIG = {
   [AZURE_SUBSCRIPTION_ID_FIELD]: SUBSCRIPTION,
-  [AZURE_RESOURCE_GROUP_FIELD]: 'rg-omadia-bots',
+  [AZURE_RESOURCE_GROUP_FIELD]: 'rg-idaria-bots',
   [AZURE_REGION_FIELD]: 'global',
 };
 
@@ -114,7 +114,7 @@ describe('ARM setup-field spec (wiring-unit contract)', () => {
       assert.ok(!guid.test('not-a-guid'));
     }
     const rg = patternOf(AZURE_RESOURCE_GROUP_FIELD);
-    assert.ok(rg.test('rg-omadia_bots.v2(prod)'));
+    assert.ok(rg.test('rg-idaria_bots.v2(prod)'));
     assert.ok(!rg.test(''));
     assert.ok(!rg.test('bad/name'));
     const region = patternOf(AZURE_REGION_FIELD);
@@ -145,7 +145,7 @@ describe('readArmConfig — configured mode', () => {
     assert.equal(result.kind, 'configured');
     assert.ok(isArmConfigured(result));
     assert.equal(result.subscriptionId, SUBSCRIPTION);
-    assert.equal(result.resourceGroup, 'rg-omadia-bots');
+    assert.equal(result.resourceGroup, 'rg-idaria-bots');
     assert.equal(result.region, 'global');
     assert.deepEqual(result.credential, {
       clientId: SP_CLIENT_ID,
@@ -168,14 +168,14 @@ describe('readArmConfig — configured mode', () => {
     const result = await readArmConfig(
       fakeCtx({
         [AZURE_SUBSCRIPTION_ID_FIELD]: `  ${SUBSCRIPTION}  `,
-        [AZURE_RESOURCE_GROUP_FIELD]: 'rg-omadia-bots ',
+        [AZURE_RESOURCE_GROUP_FIELD]: 'rg-idaria-bots ',
         [AZURE_REGION_FIELD]: ' global',
       }),
       REUSE_APP,
     );
     assert.ok(isArmConfigured(result));
     assert.equal(result.subscriptionId, SUBSCRIPTION);
-    assert.equal(result.resourceGroup, 'rg-omadia-bots');
+    assert.equal(result.resourceGroup, 'rg-idaria-bots');
     assert.equal(result.region, 'global');
   });
 });

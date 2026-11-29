@@ -2,13 +2,13 @@
 /**
  * test.mjs — run the TypeScript test suite with zero extra dependencies.
  *
- * Ported from omadia-channel-teams. Node's built-in test runner (`node:test`)
+ * Ported from idaria-channel-teams. Node's built-in test runner (`node:test`)
  * + assert drive the tests; esbuild (a dev dependency) transpiles each
  * `tests/*.test.ts` into `.test-build/` first. Unlike channel-teams, this
  * package declares no `exports` map, so tests import the SOURCE directly via
  * relative `../src/<module>.js` specifiers (esbuild resolves the NodeNext `.js`
  * suffix back to the `.ts` file and bundles it — no `npm run build` needed).
- * The `@omadia/*` peers stay external since tests only import types from
+ * The `@idaria/*` peers stay external since tests only import types from
  * them, which are erased. Then `node --test` runs the transpiled output.
  */
 
@@ -46,7 +46,7 @@ await build({
   sourcemap: 'inline',
   logLevel: 'error',
   external: [
-    '@omadia/plugin-api',
+    '@idaria/plugin-api',
     '@azure/msal-node',
     '@microsoft/microsoft-graph-client',
   ],

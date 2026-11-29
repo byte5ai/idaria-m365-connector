@@ -141,7 +141,7 @@ describe('DelegatedAuthClient.startDeviceCode', () => {
     // can already serve a just-created application while login.microsoftonline
     // still answers `unauthorized_client`. Failing here would make the very
     // first sign-in after install fail for no visible reason
-    // (byte5ai/omadia#916, one layer further out).
+    // (byte5ai/idaria#916, one layer further out).
     const sleeps: number[] = [];
     const start = await client(
       [
@@ -499,7 +499,7 @@ describe('delegated sign-in status and revoke are pure', () => {
     assert.equal(result.outcome, 'discard-stored-tokens');
     assert.equal(result.adminConsentUrl, adminConsentUrl(TENANT_ID, CLIENT_ID));
     // Deleting the publisher app would reserve its uniqueName for 30 days and
-    // lock the tenant out of signing in (byte5ai/omadia#916) — the advice must
+    // lock the tenant out of signing in (byte5ai/idaria#916) — the advice must
     // say so rather than tempting an operator into it.
     assert.match(result.note, /30 days/);
   });

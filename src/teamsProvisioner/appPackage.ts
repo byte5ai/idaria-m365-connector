@@ -2,12 +2,12 @@
  * `buildAppPackage` — render a Teams app-package ZIP (manifest + icons) fully
  * in memory.
  *
- * Part of `teamsProvisioner@1` (epic byte5ai/omadia#860, capability issue
- * byte5ai/omadia-m365-connector#3): the agent factory renders one app package
+ * Part of `teamsProvisioner@1` (epic byte5ai/idaria#860, capability issue
+ * byte5ai/idaria-m365-connector#3): the agent factory renders one app package
  * per agent identity and feeds the resulting buffer to `uploadToCatalog`.
  *
  * The manifest TEMPLATE is caller input, deliberately not vendored here. The
- * canonical template lives in `omadia-channel-teams` (`appPackage/
+ * canonical template lives in `idaria-channel-teams` (`appPackage/
  * manifest.json.template`, wave W0a) and its README is the rendering
  * contract this function implements:
  *
@@ -51,7 +51,7 @@ const APP_PACKAGE_ENTRY_MTIME = new Date('2020-01-01T00:00:00Z');
  */
 const PLACEHOLDER_RE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 
-/** Per-agent icon assets, replacing the template's default omadia icons. */
+/** Per-agent icon assets, replacing the template's default idaria icons. */
 export interface AppPackageIcons {
   /** PNG bytes for `color.png` (192×192). */
   readonly color: Uint8Array;
@@ -73,7 +73,7 @@ export type AppPackageParams = Readonly<Record<string, AppPackageParamValue>>;
 /** Input for {@link buildAppPackage}. */
 export interface BuildAppPackageInput {
   /**
-   * The `manifest.json.template` text from `omadia-channel-teams`
+   * The `manifest.json.template` text from `idaria-channel-teams`
    * (`appPackage/` directory) — caller-supplied, never vendored here.
    */
   readonly manifestTemplate: string;

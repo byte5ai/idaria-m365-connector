@@ -7,7 +7,7 @@
  * Connector rejects every call the bot makes with `401 Authorization has been
  * denied for this request` and Teams shows "invalid bot". That happened to a
  * bot re-created under an app id that had a bot before, and it did not heal
- * (byte5ai/omadia#2043, rollout defect D10). Nothing in Graph or ARM shows
+ * (byte5ai/idaria#2043, rollout defect D10). Nothing in Graph or ARM shows
  * it. The only place that knows is the Bot Connector, asked AS the bot.
  *
  * WHAT IT DOES. Two requests, both with the bot's own identity:
@@ -49,7 +49,7 @@
  * `detail` passes `redactSecrets` and is bounded.
  */
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import { truncate } from '../graphClient.js';
 import { requireAppId } from './appRegistrationSupport.js';
@@ -61,7 +61,7 @@ export const TEAMS_BOT_CONNECTOR_SERVICE_URL = 'https://smba.trafficmanager.net/
 /** Token audience of the Bot Connector. */
 export const BOT_CONNECTOR_TOKEN_SCOPE = 'https://api.botframework.com/.default';
 /** Member id sent with the probe. `29:` is the Teams user prefix; this one exists nowhere. */
-export const PROBE_MEMBER_ID = '29:omadia-probe';
+export const PROBE_MEMBER_ID = '29:idaria-probe';
 
 const PROBE_TIMEOUT_MS = 10_000;
 const DETAIL_MAX_CHARS = 500;

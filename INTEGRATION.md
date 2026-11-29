@@ -1,4 +1,4 @@
-# `@omadia/integration-microsoft365` — Integration Surface
+# `@idaria/integration-microsoft365` — Integration Surface
 
 **Source of truth for Builder-Agents that depend on this plugin.** Read this
 before writing cross-integration code; do NOT trust your training-memory of
@@ -17,7 +17,7 @@ Plugin must declare `de.byte5.integration.microsoft365` in `manifest.yaml`'s
 `depends_on`. Then in `activate()`:
 
 ```typescript
-import type { Microsoft365Accessor } from '@omadia/integration-microsoft365';
+import type { Microsoft365Accessor } from '@idaria/integration-microsoft365';
 
 const ms = ctx.services.get<Microsoft365Accessor>('microsoft365.graph');
 if (!ms) {
@@ -29,7 +29,7 @@ if (!ms) {
 ```
 
 `peerDependencies` in `package.json` must include
-`"@omadia/integration-microsoft365": "*"`.
+`"@idaria/integration-microsoft365": "*"`.
 
 ## `Microsoft365Accessor` API — verbatim
 
@@ -166,7 +166,7 @@ requests. The baseline set is use-case-driven (see `manifest.yaml`
 `setup.guide`, e.g. `Calendars.Read`, `Mail.Read`, `User.Read.All`,
 `Files.Read.All`); the Teams provisioning capability (`teamsProvisioner@1`,
 spec in [`docs/teams-provisioner.md`](docs/teams-provisioner.md), credentials
-issue [#2](https://github.com/byte5ai/omadia-m365-connector/issues/2))
+issue [#2](https://github.com/byte5ai/idaria-m365-connector/issues/2))
 extends it by exactly three scopes:
 
 | Scope | Chain step it unlocks |
@@ -327,15 +327,15 @@ itself is executed by the wiring unit so parallel W0b units never collide in
 
 ## `facilitation.followup` (since 0.9.0)
 
-A third service, for native facilitators only (epic byte5ai/omadia#2043). The
+A third service, for native facilitators only (epic byte5ai/idaria#2043). The
 contract (`FacilitationFollowupService`, `FollowupGrant`) lives in
-`@omadia/plugin-api` ≥ 1.55.0; this connector is its Microsoft 365 provider.
+`@idaria/plugin-api` ≥ 1.55.0; this connector is its Microsoft 365 provider.
 
 ```ts
 import {
   FACILITATION_FOLLOWUP_SERVICE_NAME,
   type FacilitationFollowupService,
-} from '@omadia/plugin-api';
+} from '@idaria/plugin-api';
 
 const followup = ctx.services.get<FacilitationFollowupService>(
   FACILITATION_FOLLOWUP_SERVICE_NAME,

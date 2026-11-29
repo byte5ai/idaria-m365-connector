@@ -1,6 +1,6 @@
 /**
  * provisionerIdentityReset.test.ts — an identity that was deleted is over
- * (0.9.2, byte5ai/omadia#2043 rollout defect D10).
+ * (0.9.2, byte5ai/idaria#2043 rollout defect D10).
  *
  * What happened on a real tenant: a reset soft-deleted a facilitator's app
  * registration and asked for the purge milliseconds later. The tombstone had
@@ -18,7 +18,7 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   BotAppIdRetiredError,
@@ -33,9 +33,9 @@ import {
 } from '../src/teamsProvisioner/index.js';
 
 const TENANT_ID = '99999999-8888-7777-6666-555555555555';
-const UNIQUE_NAME = 'omadia-teams-bot-mara-test';
-const BOT_NAME = 'omadia-mara-test-e30baf34';
-const ENDPOINT = 'https://omadia.example/api/teams/mara-test/messages';
+const UNIQUE_NAME = 'idaria-teams-bot-mara-test';
+const BOT_NAME = 'idaria-mara-test-e30baf34';
+const ENDPOINT = 'https://idaria.example/api/teams/mara-test/messages';
 
 interface FakeApp {
   id: string;

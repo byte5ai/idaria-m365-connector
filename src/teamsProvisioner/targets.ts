@@ -105,7 +105,7 @@ const CHAT_MEMBERS_STEP = 'chats.members.list';
  *
  * Teams page at 100, so 20 pages is 2,000 teams. Chats page at 50 at most and
  * Graph often returns fewer: at the 0.9.0 rollout 20 pages held 725 chats and
- * the list stopped there, short and unmarked (byte5ai/omadia#2043, rollout
+ * the list stopped there, short and unmarked (byte5ai/idaria#2043, rollout
  * defect D8). 200 pages is up to 10,000 chats.
  */
 const MAX_TEAM_PAGES = 20;

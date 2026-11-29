@@ -7,7 +7,7 @@
  * service is still published and answers `not_configured`.
  */
 
-import type { ConfigAccessor } from '@omadia/plugin-api';
+import type { ConfigAccessor } from '@idaria/plugin-api';
 
 import { isBareAddress, normaliseAddress } from './addresses.js';
 

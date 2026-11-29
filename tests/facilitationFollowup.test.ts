@@ -441,7 +441,7 @@ describe('createInvitation', () => {
     subject: 'Follow-up: pricing decision',
     start: '2026-11-27T10:00:00+01:00',
     end: '2026-11-27T11:00:00+01:00',
-    body: 'Agenda:\n1. Open points\nProtocol: https://omadia.example/p/42',
+    body: 'Agenda:\n1. Open points\nProtocol: https://idaria.example/p/42',
   };
 
   it('creates the event on the organiser calendar with the granted attendees', async () => {

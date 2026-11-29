@@ -300,7 +300,7 @@ describe('ChatInstallClient.installToChat — already installed is idempotent', 
 
   it('also resolves a Bad-Request-shaped duplicate (400 + "already exists")', async () => {
     // Graph documents NO failure response for this verb at all, and Entra has
-    // form for reporting a duplicate as a 400 (byte5ai/omadia#916). Both
+    // form for reporting a duplicate as a 400 (byte5ai/idaria#916). Both
     // shapes must land on the same idempotent path. 'already exists' is the
     // wording the documented sibling scopes actually use.
     const { client } = harness([
@@ -777,7 +777,7 @@ describe('ChatInstallClient.installToChat — shared 403/429 paths', () => {
 
 // ---------------------------------------------------------------------------
 // The uninstall direction — the chat mirror of uninstallFromTeam
-// (byte5ai/omadia#900): lookup-then-DELETE, and every flavour of "not there"
+// (byte5ai/idaria#900): lookup-then-DELETE, and every flavour of "not there"
 // collapses into the idempotent 'already-absent'.
 // ---------------------------------------------------------------------------
 

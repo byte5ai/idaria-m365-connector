@@ -109,10 +109,10 @@ const REGISTRATION_ONLY: RegistrationOnlyOutcome = {
   missingSetupFields: ['azure_subscription_id', 'azure_region'],
 };
 
-const BOT_NAME = 'omadia-agent-hr';
+const BOT_NAME = 'idaria-agent-hr';
 const APP_ID = 'aaaa1111-0000-0000-0000-000000000001';
 const TENANT_ID = 'tenant-1';
-const ENDPOINT = 'https://mw.example.com/api/teams/omadia-agent-hr/messages';
+const ENDPOINT = 'https://mw.example.com/api/teams/idaria-agent-hr/messages';
 const RESOURCE_ID = `/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.BotService/botServices/${BOT_NAME}`;
 const BOT_URL = `https://management.azure.com${RESOURCE_ID}?api-version=${BOT_SERVICE_API_VERSION}`;
 const CHANNEL_URL = `https://management.azure.com${RESOURCE_ID}/channels/${MS_TEAMS_CHANNEL_NAME}?api-version=${BOT_SERVICE_API_VERSION}`;
@@ -172,7 +172,7 @@ describe('BotServiceClient.createBot', () => {
   it('PUTs the bot with the pinned body literals, then enables MsTeamsChannel', async () => {
     const { client, calls } = harness([
       route('/channels/MsTeamsChannel', CHANNEL_OK),
-      route('/botServices/omadia-agent-hr', { status: 201, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 201, body: BOT_BODY }),
     ]);
     const outcome = await client.createBot(CREATE_INPUT);
 
@@ -229,7 +229,7 @@ describe('BotServiceClient.createBot', () => {
   it('maps an upsert 200 to the already-existed idempotent outcome', async () => {
     const { client } = harness([
       route('/channels/MsTeamsChannel', CHANNEL_OK),
-      route('/botServices/omadia-agent-hr', { status: 200, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 200, body: BOT_BODY }),
     ]);
     const outcome = await client.createBot(CREATE_INPUT);
     assert.equal(outcome.kind, 'provisioned');
@@ -245,7 +245,7 @@ describe('BotServiceClient.createBot', () => {
         { status: 200, body: { status: 'Succeeded' } },
       ),
       route('/channels/MsTeamsChannel', CHANNEL_OK),
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 201,
         body: BOT_BODY,
         headers: {
@@ -266,7 +266,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('throws ConsentMissingError(arm) with the write action on a bot-PUT 403', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 403, body: { error: 'RBAC' } }),
+      route('/botServices/idaria-agent-hr', { status: 403, body: { error: 'RBAC' } }),
     ]);
     const err = await rejection(client.createBot(CREATE_INPUT));
     assert.ok(err instanceof ConsentMissingError);
@@ -282,7 +282,7 @@ describe('BotServiceClient.createBot', () => {
         CHANNEL_OK,
       ),
       route(
-        '/botServices/omadia-agent-hr',
+        '/botServices/idaria-agent-hr',
         { status: 429, headers: { 'Retry-After': '5' } },
         { status: 201, body: BOT_BODY },
       ),
@@ -294,7 +294,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('throws ProvisioningThrottledError(arm) when the 429 budget is exhausted', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 429,
         headers: { 'Retry-After': '7' },
       }),
@@ -305,13 +305,13 @@ describe('BotServiceClient.createBot', () => {
     assert.equal(err.retryAfterSeconds, 7);
   });
 
-  // 0.9.2 (byte5ai/omadia#2043 D10): until 0.9.1 the bot this call had created
+  // 0.9.2 (byte5ai/idaria#2043 D10): until 0.9.1 the bot this call had created
   // was deleted again here, and the re-run created it a second time under the
   // same app id — after which the Bot Connector rejects the bot for good.
   it('keeps a created bot when the channel enablement fails, rethrowing', async () => {
     const { client, calls } = harness([
       route('/channels/MsTeamsChannel', { status: 403, body: { error: 'RBAC' } }),
-      route('/botServices/omadia-agent-hr', { status: 201, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 201, body: BOT_BODY }),
     ]);
     const err = await rejection(client.createBot(CREATE_INPUT));
     assert.ok(err instanceof ConsentMissingError);
@@ -322,7 +322,7 @@ describe('BotServiceClient.createBot', () => {
   it('leaves a pre-existing bot untouched when the channel enablement fails', async () => {
     const { client, calls } = harness([
       route('/channels/MsTeamsChannel', { status: 500, body: { error: 'boom' } }),
-      route('/botServices/omadia-agent-hr', { status: 200, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 200, body: BOT_BODY }),
     ]);
     await rejection(client.createBot(CREATE_INPUT));
     assert.equal(armCalls(calls).filter((c) => methodOf(c) === 'DELETE').length, 0);
@@ -331,7 +331,7 @@ describe('BotServiceClient.createBot', () => {
   it('treats a channel-PUT 409 as already enabled', async () => {
     const { client, calls } = harness([
       route('/channels/MsTeamsChannel', { status: 409, body: {} }),
-      route('/botServices/omadia-agent-hr', { status: 201, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 201, body: BOT_BODY }),
     ]);
     const outcome = await client.createBot(CREATE_INPUT);
     assert.equal(outcome.kind, 'provisioned');
@@ -340,7 +340,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('rejects a bot-PUT 409 — a foreign handle, not the idempotent signal', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 409, body: {} }),
+      route('/botServices/idaria-agent-hr', { status: 409, body: {} }),
     ]);
     const err = await rejection(client.createBot(CREATE_INPUT));
     assert.ok(err instanceof BotHandleUnavailableError);
@@ -349,12 +349,12 @@ describe('BotServiceClient.createBot', () => {
   });
 
   // ---------------------------------------------------------------------
-  // byte5ai/omadia#921 — the handle namespace is GLOBAL
+  // byte5ai/idaria#921 — the handle namespace is GLOBAL
   // ---------------------------------------------------------------------
 
   it('promotes a 400 InvalidBotData to the typed BotHandleUnavailableError', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 400,
         body: {
           error: {
@@ -374,7 +374,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('explains the global namespace and the automatic qualification', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 400,
         body: {
           error: {
@@ -395,7 +395,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('never classifies a taken handle as transient — no retry storm', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 400,
         body: {
           error: {
@@ -412,7 +412,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('issues exactly ONE bot PUT for a taken handle and never rolls back', async () => {
     const { client, calls, sleeps } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 400,
         body: {
           error: {
@@ -433,7 +433,7 @@ describe('BotServiceClient.createBot', () => {
 
   it('leaves an ordinary 400 as the untyped request error', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', {
+      route('/botServices/idaria-agent-hr', {
         status: 400,
         body: { error: { code: 'InvalidRequest', message: 'malformed body' } },
       }),
@@ -446,8 +446,8 @@ describe('BotServiceClient.createBot', () => {
   it('rejects handles that ARM would accept but Bot Framework would not', async () => {
     // The ARM resource-name rule allows dots, underscores and 64 chars; the
     // Bot Framework handle rule does not. The stricter rule wins (#921).
-    const tooLong = `omadia-${'a'.repeat(40)}`;
-    for (const bad of ['abc', tooLong, 'omadia_hr_bot', 'omadia.hr.bot', '-omadia-hr', 'omadia-hr-']) {
+    const tooLong = `idaria-${'a'.repeat(40)}`;
+    for (const bad of ['abc', tooLong, 'idaria_hr_bot', 'idaria.hr.bot', '-idaria-hr', 'idaria-hr-']) {
       const { client, calls } = harness([]);
       const err = await rejection(client.createBot({ ...CREATE_INPUT, botName: bad }));
       assert.match(String(err), /invalid_argument: 'botName'/, `expected ${bad} to be rejected`);
@@ -456,7 +456,7 @@ describe('BotServiceClient.createBot', () => {
   });
 
   it('accepts a qualified handle at exactly the 42-char boundary', async () => {
-    const boundary = `omadia-${'a'.repeat(26)}-7034c271`;
+    const boundary = `idaria-${'a'.repeat(26)}-7034c271`;
     assert.equal(boundary.length, 42);
     const resourceId = `/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.BotService/botServices/${boundary}`;
     const { client } = harness([
@@ -505,7 +505,7 @@ describe('BotServiceClient registration-only degradation', () => {
 describe('BotServiceClient.deleteBot', () => {
   it('DELETEs the bot resource and reports deleted', async () => {
     const { client, calls } = harness([
-      route('/botServices/omadia-agent-hr', { status: 200, body: {} }),
+      route('/botServices/idaria-agent-hr', { status: 200, body: {} }),
     ]);
     assert.deepEqual(await client.deleteBot(BOT_NAME), {
       kind: 'deleted',
@@ -518,7 +518,7 @@ describe('BotServiceClient.deleteBot', () => {
 
   it('is idempotent: a 404 answers already-deleted, never an error', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 404, body: {} }),
+      route('/botServices/idaria-agent-hr', { status: 404, body: {} }),
     ]);
     assert.deepEqual(await client.deleteBot(BOT_NAME), {
       kind: 'deleted',
@@ -528,7 +528,7 @@ describe('BotServiceClient.deleteBot', () => {
 
   it('throws ConsentMissingError(arm) with the delete action on 403', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 403, body: {} }),
+      route('/botServices/idaria-agent-hr', { status: 403, body: {} }),
     ]);
     const err = await rejection(client.deleteBot(BOT_NAME));
     assert.ok(err instanceof ConsentMissingError);
@@ -540,7 +540,7 @@ describe('BotServiceClient.deleteBot', () => {
 describe('BotServiceClient.getBot', () => {
   it('parses a found bot resource', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 200, body: BOT_BODY }),
+      route('/botServices/idaria-agent-hr', { status: 200, body: BOT_BODY }),
     ]);
     assert.deepEqual(await client.getBot(BOT_NAME), {
       kind: 'found',
@@ -555,7 +555,7 @@ describe('BotServiceClient.getBot', () => {
 
   it('answers not-found on 404', async () => {
     const { client } = harness([
-      route('/botServices/omadia-agent-hr', { status: 404, body: {} }),
+      route('/botServices/idaria-agent-hr', { status: 404, body: {} }),
     ]);
     assert.deepEqual(await client.getBot(BOT_NAME), { kind: 'not-found' });
   });

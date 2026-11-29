@@ -1,6 +1,6 @@
 /**
  * `facilitation.followup` — the only reach a native facilitator has into mail
- * and calendars (epic byte5ai/omadia#2043, issue #18, kernel spec §5.11).
+ * and calendars (epic byte5ai/idaria#2043, issue #18, kernel spec §5.11).
  *
  * Three operations, each on the configured organiser mailbox and each with
  * application permissions:
@@ -33,7 +33,7 @@ import type {
   FollowupGrant,
   FollowupRefusal,
   GrantVerificationService,
-} from '@omadia/plugin-api';
+} from '@idaria/plugin-api';
 
 import { truncate } from '../graphClient.js';
 import { redactSecrets } from '../teamsProvisioner/redact.js';
@@ -48,7 +48,7 @@ import type {
 
 /**
  * ServiceRegistry key. Restated here instead of imported as a value: this
- * package imports `@omadia/plugin-api` for types only, so it still loads on a
+ * package imports `@idaria/plugin-api` for types only, so it still loads on a
  * kernel older than 1.55.0 that has no such export. The annotation makes the
  * compiler fail if the contract's name ever differs.
  */

@@ -1,7 +1,7 @@
 /**
  * ARM configuration reader for `teamsProvisioner@1` — owns the
  * registration-only-mode decision (graceful degradation, issue
- * byte5ai/omadia-m365-connector#2, epic byte5ai/omadia#860).
+ * byte5ai/idaria-m365-connector#2, epic byte5ai/idaria#860).
  *
  * The Azure-bot step (ARM `PUT .../Microsoft.BotService/botServices/{name}`)
  * needs four things beyond the Graph credentials the plugin already requires:
@@ -41,7 +41,7 @@
  *   {@link isArmConfigured} of the result.
  */
 
-import type { ConfigAccessor, SecretsAccessor } from '@omadia/plugin-api';
+import type { ConfigAccessor, SecretsAccessor } from '@idaria/plugin-api';
 
 import type { RegistrationOnlyOutcome } from './types.js';
 

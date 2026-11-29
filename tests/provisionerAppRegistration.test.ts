@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   APP_REGISTRATION_SCOPE,
@@ -116,7 +116,7 @@ const APP_BODY = {
   appId: APP_ID,
   displayName: 'HR Agent',
   signInAudience: 'AzureADMyOrg',
-  uniqueName: 'omadia-agent-hr',
+  uniqueName: 'idaria-agent-hr',
 };
 
 const PASSWORD_BODY = {
@@ -128,7 +128,7 @@ const PASSWORD_BODY = {
 const CREATE_INPUT: CreateAppRegistrationInput = {
   displayName: 'HR Agent',
   tenantMode: 'customer',
-  uniqueName: 'omadia-agent-hr',
+  uniqueName: 'idaria-agent-hr',
 };
 
 function harness(
@@ -244,7 +244,7 @@ describe('createAppRegistration — happy path', () => {
   it('sends the uniqueName idempotency key on create', async () => {
     const { client, calls } = harness(HAPPY_ROUTES());
     await client.createAppRegistration(CREATE_INPUT);
-    assert.equal(bodyOf(graphCalls(calls)[0]!)['uniqueName'], 'omadia-agent-hr');
+    assert.equal(bodyOf(graphCalls(calls)[0]!)['uniqueName'], 'idaria-agent-hr');
   });
 });
 
@@ -267,7 +267,7 @@ describe('createAppRegistration — 409 idempotency', () => {
     assert.equal(result.value.servicePrincipalOutcome, 'already-existed');
 
     const lookup = graphCalls(calls).find((c) =>
-      c.url.includes("applications(uniqueName='omadia-agent-hr')"),
+      c.url.includes("applications(uniqueName='idaria-agent-hr')"),
     );
     assert.ok(lookup, 'expected the uniqueName alternate-key lookup');
   });
@@ -279,7 +279,7 @@ describe('createAppRegistration — 409 idempotency', () => {
     // additionally percent-encodes the value.
     const { client, calls } = harness(HAPPY_ROUTES());
     for (const uniqueName of [
-      'omadia agent#1',
+      'idaria agent#1',
       'agents/hr?x=1',
       "od'ata",
       'a+b&c',
@@ -349,7 +349,7 @@ describe('createAppRegistration — 403/429 typed errors', () => {
 });
 
 describe('createAppRegistration — rollback of partial failures', () => {
-  // byte5ai/omadia#916: a 5xx is TRANSIENT. Deleting the app over one
+  // byte5ai/idaria#916: a 5xx is TRANSIENT. Deleting the app over one
   // soft-deletes it and reserves its uniqueName for 30 days, so the retry
   // collides with an object nobody can see. Nothing may be undone here.
   it('transient failure after create → NOTHING is rolled back', async () => {
@@ -556,7 +556,7 @@ describe('getAppRegistration — status probe', () => {
     const registration = await client.getAppRegistration(APP_ID, 'customer');
     assert.equal(registration?.appId, APP_ID);
     assert.equal(registration?.signInAudience, 'AzureADMyOrg');
-    assert.equal(registration?.uniqueName, 'omadia-agent-hr');
+    assert.equal(registration?.uniqueName, 'idaria-agent-hr');
   });
 
   it('returns undefined on 404', async () => {
@@ -569,7 +569,7 @@ describe('getAppRegistration — status probe', () => {
 });
 
 // ---------------------------------------------------------------------------
-// byte5ai/omadia#916 — the first real provisioning run against the byte5
+// byte5ai/idaria#916 — the first real provisioning run against the byte5
 // tenant. Every case below reproduces one link of the chain that burned a
 // slug for 30 days: create 201 → addPassword 404 (replication) → rollback →
 // soft-delete → uniqueName reserved → every retry collides.
@@ -690,7 +690,7 @@ describe('createAppRegistration — uniqueName conflict is a 400 (#916)', () => 
       assert.equal(vault.get(SECRET_REF), SECRET_TEXT);
       assert.ok(
         graphCalls(calls).some((c) =>
-          c.url.includes("applications(uniqueName='omadia-agent-hr')"),
+          c.url.includes("applications(uniqueName='idaria-agent-hr')"),
         ),
         'expected the alternate-key lookup',
       );
@@ -725,7 +725,7 @@ describe('createAppRegistration — the recycle bin (#916)', () => {
     id: 'del-0001',
     appId: APP_ID,
     displayName: 'HR Agent',
-    uniqueName: 'omadia-agent-hr',
+    uniqueName: 'idaria-agent-hr',
     deletedDateTime: '2026-08-28T10:19:32Z',
   };
 
@@ -735,7 +735,7 @@ describe('createAppRegistration — the recycle bin (#916)', () => {
     appId: '22222222-0000-4000-8000-000000000002',
   };
 
-  // 0.9.2 (byte5ai/omadia#2043 D10): until 0.9.1 the tombstone was RESTORED,
+  // 0.9.2 (byte5ai/idaria#2043 D10): until 0.9.1 the tombstone was RESTORED,
   // which brought the old client id back; the bot re-created under it was
   // rejected by the Bot Connector for good.
   it('soft-deleted holder → purges it and creates a NEW registration, never restores', async () => {
@@ -777,7 +777,7 @@ describe('createAppRegistration — the recycle bin (#916)', () => {
     const err = await rejection(client.createAppRegistration(CREATE_INPUT));
 
     assert.ok(err instanceof UniqueNameReservedError);
-    assert.equal(err.uniqueName, 'omadia-agent-hr');
+    assert.equal(err.uniqueName, 'idaria-agent-hr');
     assert.equal(err.deletedObjectId, 'del-0001');
     assert.equal(err.deletedDateTime, '2026-08-28T10:19:32Z');
     assert.equal(err.retentionDays, 30);
@@ -960,7 +960,7 @@ describe('createAppRegistration — superseded credentials on adoption (#916)', 
   });
 });
 
-// byte5ai/omadia#2043, rollout defect D22. A fresh provisioning created the
+// byte5ai/idaria#2043, rollout defect D22. A fresh provisioning created the
 // registration, and 8 seconds later a follow-up write on it answered 403. The
 // connector reported `consent_missing` for Application.ReadWrite.OwnedBy, the
 // permission it had just created the registration with, and the page sent the

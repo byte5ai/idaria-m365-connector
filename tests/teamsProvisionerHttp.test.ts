@@ -17,7 +17,7 @@ import { redactSecrets } from '../src/teamsProvisioner/redact.js';
 // (graph.microsoft.com vs management.azure.com, per-(tenant,clientId,scope)
 // cache), the 403 → ConsentMissingError and 409 → conflict-signal mapping,
 // Retry-After-honouring 429 backoff, and the ARM long-running poll mode.
-// Mocked-fetch style follows omadia-channel-teams tests/teamsGraphResolver.
+// Mocked-fetch style follows idaria-channel-teams tests/teamsGraphResolver.
 
 interface FetchCall {
   url: string;
@@ -129,12 +129,12 @@ const CREATE_APP: ProvisioningRequest = {
   method: 'POST',
   url: 'https://graph.microsoft.com/v1.0/applications',
   step: 'applications.create',
-  jsonBody: { displayName: 'HR Agent', uniqueName: 'omadia-agent-hr' },
+  jsonBody: { displayName: 'HR Agent', uniqueName: 'idaria-agent-hr' },
   missingScopesOn403: ['Application.ReadWrite.OwnedBy'],
 };
 
 const BOT_URL =
-  'https://management.azure.com/subscriptions/s/resourceGroups/rg/providers/Microsoft.BotService/botServices/omadia-agent-hr?api-version=2022-09-15';
+  'https://management.azure.com/subscriptions/s/resourceGroups/rg/providers/Microsoft.BotService/botServices/idaria-agent-hr?api-version=2022-09-15';
 
 const PUT_BOT: ProvisioningRequest = {
   resource: 'arm',
@@ -180,7 +180,7 @@ describe('ProvisioningHttp token plumbing', () => {
     assert.equal(apiCalls[0]?.init?.method, 'POST');
     assert.deepEqual(JSON.parse(String(apiCalls[0]?.init?.body)), {
       displayName: 'HR Agent',
-      uniqueName: 'omadia-agent-hr',
+      uniqueName: 'idaria-agent-hr',
     });
   });
 
@@ -384,9 +384,9 @@ describe('ProvisioningHttp 429 backoff', () => {
           { status: 200, body: { status: 'Succeeded' } },
         ),
         route(
-          'botServices/omadia-agent-hr',
+          'botServices/idaria-agent-hr',
           { status: 202, headers: { 'Azure-AsyncOperation': OP_URL } },
-          { status: 200, body: { name: 'omadia-agent-hr' } },
+          { status: 200, body: { name: 'idaria-agent-hr' } },
         ),
       ],
       { pollIntervalMs: 50 },
@@ -423,11 +423,11 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
     // endpoint, provisioningState 'Creating'). The finished resource must be
     // re-read once the operation reports Succeeded.
     const putBody = {
-      name: 'omadia-agent-hr',
+      name: 'idaria-agent-hr',
       properties: { provisioningState: 'Creating', endpoint: '' },
     };
     const finishedBody = {
-      name: 'omadia-agent-hr',
+      name: 'idaria-agent-hr',
       properties: {
         provisioningState: 'Succeeded',
         endpoint: 'https://example.invalid/api/teams/messages/hr',
@@ -441,7 +441,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
           { status: 200, body: { status: 'Succeeded' } },
         ),
         route(
-          'botServices/omadia-agent-hr',
+          'botServices/idaria-agent-hr',
           {
             status: 201,
             body: putBody,
@@ -473,7 +473,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
     // `status` — selecting the operation-status parser here would poll
     // forever (major review finding of the http unit).
     const done = {
-      name: 'omadia-agent-hr',
+      name: 'idaria-agent-hr',
       properties: { provisioningState: 'Succeeded' },
     };
     const { http, calls } = harness(
@@ -483,7 +483,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
           { status: 200, body: { properties: { provisioningState: 'Creating' } } },
           { status: 200, body: done },
         ),
-        route('botServices/omadia-agent-hr', {
+        route('botServices/idaria-agent-hr', {
           status: 202,
           headers: { Location: 'https://management.azure.com/operationresults/loc-1' },
         }),
@@ -508,9 +508,9 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
           { status: 200, body: { status: 'Succeeded' } },
         ),
         route(
-          'botServices/omadia-agent-hr',
+          'botServices/idaria-agent-hr',
           { status: 202, headers: { 'Azure-AsyncOperation': OP_URL, 'Retry-After': '2' } },
-          { status: 200, body: { name: 'omadia-agent-hr' } },
+          { status: 200, body: { name: 'idaria-agent-hr' } },
         ),
       ],
       { pollIntervalMs: 50 },
@@ -518,7 +518,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
     const result = await http.request(PUT_BOT);
     assert.equal(result.kind, 'ok');
     // Bodiless 202 → after the operation succeeds, the resource is re-read.
-    assert.deepEqual(result.json, { name: 'omadia-agent-hr' });
+    assert.deepEqual(result.json, { name: 'idaria-agent-hr' });
     assert.deepEqual(sleeps, [2000, 4000]);
   });
 
@@ -529,7 +529,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
           status: 200,
           body: { status: 'Failed', error: { code: 'InvalidBotData' } },
         }),
-        route('botServices/omadia-agent-hr', {
+        route('botServices/idaria-agent-hr', {
           status: 201,
           body: {},
           headers: { 'Azure-AsyncOperation': OP_URL },
@@ -545,9 +545,9 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
 
   it('201 with terminal provisioningState and no async header returns without polling', async () => {
     const { http, sleeps } = harness([
-      route('botServices/omadia-agent-hr', {
+      route('botServices/idaria-agent-hr', {
         status: 201,
-        body: { name: 'omadia-agent-hr', properties: { provisioningState: 'Succeeded' } },
+        body: { name: 'idaria-agent-hr', properties: { provisioningState: 'Succeeded' } },
       }),
     ]);
     const result = await http.request(PUT_BOT);
@@ -557,13 +557,13 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
 
   it('no async header + pending provisioningState → polls the resource itself', async () => {
     const done = {
-      name: 'omadia-agent-hr',
+      name: 'idaria-agent-hr',
       properties: { provisioningState: 'Succeeded' },
     };
     const { http, calls, sleeps } = harness(
       [
         route(
-          'botServices/omadia-agent-hr',
+          'botServices/idaria-agent-hr',
           { status: 201, body: { properties: { provisioningState: 'Creating' } } },
           { status: 200, body: { properties: { provisioningState: 'Creating' } } },
           { status: 200, body: done },
@@ -580,7 +580,7 @@ describe('ProvisioningHttp ARM long-running poll mode', () => {
 });
 
 // ---------------------------------------------------------------------------
-// byte5ai/omadia#916 — some APIs report a duplicate without a 409. Entra
+// byte5ai/idaria#916 — some APIs report a duplicate without a 409. Entra
 // answers a taken `uniqueName` on POST /applications with 400
 // Request_BadRequest, which the choke point must map onto the SAME idempotent
 // conflict signal — otherwise the app-registration adopt branch is
@@ -655,7 +655,7 @@ describe('ProvisioningHttp non-409 conflict rules (#916)', () => {
   });
 });
 
-// byte5ai/omadia#2043, rollout defect D7. A team install was refused by the
+// byte5ai/idaria#2043, rollout defect D7. A team install was refused by the
 // team's resource-specific consent check. What reached the kernel from 0.9.0
 // was `…backend request [redacted]. Workload Unknown. Request Url:
 // https://teamsgraph.teams.microsoft.com/v1.0/groups/c6031502-025…`: the

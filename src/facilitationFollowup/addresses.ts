@@ -6,7 +6,7 @@
  * is pure, so the boundary can be tested without any transport.
  */
 
-import type { FollowupGrant } from '@omadia/plugin-api';
+import type { FollowupGrant } from '@idaria/plugin-api';
 
 /**
  * A bare mailbox address: one `@`, no whitespace and none of the characters

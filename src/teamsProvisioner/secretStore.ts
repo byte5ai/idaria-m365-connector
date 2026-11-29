@@ -6,7 +6,7 @@
  * secret exactly once. This module persists that value into the plugin's own
  * secret vault via `ctx.secrets` and hands back an OPAQUE reference — the
  * deterministic vault key — so the middleware agent factory
- * (byte5ai/omadia#863-865) can store, pass around and later revoke the
+ * (byte5ai/idaria#863-865) can store, pass around and later revoke the
  * credential without ever holding the password itself.
  *
  * Key scheme: `teams_bot_password:<appId>`. One agent = one Entra app, so
@@ -28,7 +28,7 @@
  * an error. Only the key/handle leaves this module.
  */
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import { CapabilityUnavailableError } from './errors.js';
 

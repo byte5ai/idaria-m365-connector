@@ -26,7 +26,7 @@ import {
 // scope, and can do nothing on its own.
 //
 // The idempotency machinery is deliberately the app-registration step's
-// (byte5ai/omadia#916), not a second implementation: a taken uniqueName is
+// (byte5ai/idaria#916), not a second implementation: a taken uniqueName is
 // adopted, replication is polled through, a soft-deleted holder is restored, and
 // NOTHING is ever rolled back — a delete would reserve the name for 30 days and
 // lock the tenant out of signing in.
@@ -109,7 +109,7 @@ function applicationBody(
   return {
     id: OBJECT_ID,
     appId: APP_ID,
-    displayName: 'omadia Teams App Publisher',
+    displayName: 'idaria Teams App Publisher',
     signInAudience: 'AzureADMyOrg',
     uniqueName: UNIQUE_NAME,
     isFallbackPublicClient: true,
@@ -247,7 +247,7 @@ describe('PublisherAppClient.ensurePublisherApp — first run', () => {
   it('polls through the Entra replication window instead of failing', async () => {
     // POST /applications answers 201 and the very next read can still 404 for
     // a few seconds. That is a replication window, not a failure
-    // (byte5ai/omadia#916).
+    // (byte5ai/idaria#916).
     const { client, sleeps } = harness([
       route('/v1.0/applications', 'POST', { status: 201, body: applicationBody() }),
       route(`/applications/${OBJECT_ID}`, 'GET',

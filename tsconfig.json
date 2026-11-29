@@ -20,7 +20,7 @@
     "sourceMap": true,
     "composite": true,
     "paths": {
-      "@omadia/plugin-api": ["../odoo-bot/middleware/packages/plugin-api/dist/index.d.ts"]
+      "@idaria/plugin-api": ["../odoo-bot/middleware/packages/plugin-api/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts"],

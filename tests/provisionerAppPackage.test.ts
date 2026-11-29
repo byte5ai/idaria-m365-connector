@@ -15,7 +15,7 @@ import { TeamsProvisionerError } from '../src/teamsProvisioner/errors.js';
 
 /**
  * Fixture mirroring the placeholder contract of the canonical template in
- * omadia-channel-teams (appPackage/manifest.json.template): every placeholder
+ * idaria-channel-teams (appPackage/manifest.json.template): every placeholder
  * sits inside JSON-string quotes EXCEPT {{VALID_DOMAINS}}, which is a raw
  * JSON-array slot — the fixture, like the real template, is not valid JSON
  * until rendered. The real template is caller input and deliberately not
@@ -36,8 +36,8 @@ const PARAMS: AppPackageParams = {
   VERSION: '1.3.0',
   APP_ID: 'bc0bd6cf-7037-4c7c-9e29-de86c4b77177',
   BOT_ID: '737c6ddd-6d4e-4599-8dc3-260281ea906e',
-  NAME_SHORT: 'omadia-agent',
-  NAME_FULL: 'omadia-agent — byte5 "HR" Assistent \\ Umläute',
+  NAME_SHORT: 'idaria-agent',
+  NAME_FULL: 'idaria-agent — byte5 "HR" Assistent \\ Umläute',
   VALID_DOMAINS: ['odoo-bot-middleware.fly.dev', 'odoo-bot-harness.fly.dev'],
   MIDDLEWARE_HOST: 'odoo-bot-middleware.fly.dev',
 };
@@ -102,7 +102,7 @@ describe('buildAppPackage', () => {
     assert.equal(manifest.version, '1.3.0');
     assert.equal(manifest.id, PARAMS['APP_ID']);
     // JSON-escaping round-trips quotes, backslashes and non-ASCII intact.
-    assert.equal(manifest.name.full, 'omadia-agent — byte5 "HR" Assistent \\ Umläute');
+    assert.equal(manifest.name.full, 'idaria-agent — byte5 "HR" Assistent \\ Umläute');
     // {{VALID_DOMAINS}} is the raw JSON-array slot.
     assert.deepEqual(manifest.validDomains, [
       'odoo-bot-middleware.fly.dev',

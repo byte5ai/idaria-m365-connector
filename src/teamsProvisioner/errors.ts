@@ -11,7 +11,7 @@
 
 /**
  * Base class for all provisioner errors so consumers (the agent factory,
- * byte5ai/omadia#863-865) can catch the whole taxonomy with one
+ * byte5ai/idaria#863-865) can catch the whole taxonomy with one
  * `instanceof` check.
  */
 export abstract class TeamsProvisionerError extends Error {
@@ -56,7 +56,7 @@ export class ConsentMissingError extends TeamsProvisionerError {
 /**
  * Thrown after the 429 retry/backoff budget is exhausted (Graph and ARM both
  * throttle). Carries the last `Retry-After` hint, when the API sent one, so
- * the job runner (byte5ai/omadia#864) can schedule a later attempt instead
+ * the job runner (byte5ai/idaria#864) can schedule a later attempt instead
  * of parsing headers out of a stringified response.
  */
 export class ProvisioningThrottledError extends TeamsProvisionerError {
@@ -126,7 +126,7 @@ export class CapabilityUnavailableError extends TeamsProvisionerError {
  * recoverable only by parsing the message, so callers can classify a failure
  * — notably {@link isTransientProvisioningFailure} — instead of string
  * matching. The message text is unchanged from the plain `Error` this
- * replaced (byte5ai/omadia#916), so existing log lines and assertions keep
+ * replaced (byte5ai/idaria#916), so existing log lines and assertions keep
  * reading the same.
  *
  * Since 0.9.1 it also carries {@link ProvisioningGraphError}, the parsed
@@ -163,7 +163,7 @@ export class ProvisioningRequestError extends TeamsProvisionerError {
 /**
  * What a Graph or ARM error envelope (`{ error: { code, message, innerError } }`)
  * said, as fields. The kernel reads `code`, `innerCode`, `message` and `body`
- * (byte5ai/omadia#2095); the request ids are for a support case with Microsoft.
+ * (byte5ai/idaria#2095); the request ids are for a support case with Microsoft.
  *
  * Every string went through `redactSecrets` and is bounded. It never holds a
  * token and never the REQUEST body, only what the API answered.
@@ -189,7 +189,7 @@ export interface ProvisioningGraphError {
  *
  * Entra is eventually consistent: `POST /applications` answers 201 and the
  * very next `POST /applications/{id}/addPassword` can answer 404
- * `Request_ResourceNotFound` for a few seconds (byte5ai/omadia#916). The
+ * `Request_ResourceNotFound` for a few seconds (byte5ai/idaria#916). The
  * app-registration step polls through that window; this error means the
  * window was longer than the budget. It is TRANSIENT — the object exists,
  * a later run finds it under its `uniqueName`. Never a reason to roll back.
@@ -295,7 +295,7 @@ export class UniqueNameReservedError extends TeamsProvisionerError {
 
 /**
  * The Azure bot handle is not available: it is registered to a bot
- * application that is not ours (byte5ai/omadia#921).
+ * application that is not ours (byte5ai/idaria#921).
  *
  * Bot Service handles live in a SINGLE GLOBAL namespace shared by every Azure
  * customer — they behave like DNS labels, not like tenant- or
@@ -310,7 +310,7 @@ export class UniqueNameReservedError extends TeamsProvisionerError {
  * Both are DETERMINISTIC: the identical request will fail identically
  * forever, so this error is deliberately excluded from
  * {@link isTransientProvisioningFailure}. The job runner
- * (byte5ai/omadia#864) branches on it to fail fast instead of burning a
+ * (byte5ai/idaria#864) branches on it to fail fast instead of burning a
  * retry budget on a verdict that cannot change.
  */
 export class BotHandleUnavailableError extends TeamsProvisionerError {
@@ -324,7 +324,7 @@ export class BotHandleUnavailableError extends TeamsProvisionerError {
       `bot_handle_unavailable: Azure bot handle '${botName}' is already ` +
         'registered to another bot application. Bot handles share ONE global ' +
         'namespace across all Azure customers (like a DNS label) — they are ' +
-        'not scoped to your tenant, subscription or resource group. omadia ' +
+        'not scoped to your tenant, subscription or resource group. idaria ' +
         'qualifies the handle automatically from the agent slug plus the ' +
         "app registration's id, so a collision here means that qualified " +
         'name is taken too — rename the agent (bot slug) and re-run ' +
@@ -394,7 +394,7 @@ export class ChatNotFoundError extends TeamsProvisionerError {
  * refused points at the ROLE; a request that carried none points at the
  * resolution that produced none. Reporting both as "grant the role" sent the
  * operator to a portal blade that was already correct
- * (byte5ai/omadia-m365-connector 0.8.2).
+ * (byte5ai/idaria-m365-connector 0.8.2).
  *
  * Deterministic: no retry makes a missing grant appear, so it is excluded from
  * {@link isTransientProvisioningFailure}.
@@ -420,7 +420,7 @@ export class RscPermissionsMismatchError extends TeamsProvisionerError {
     cause?: unknown,
   ) {
     super(
-      // Graph's own code stays in the text verbatim: consumers (the omadia
+      // Graph's own code stays in the text verbatim: consumers (the idaria
       // middleware among them) duck-type on it rather than importing this
       // class, so removing it would silently reclassify the failure.
       `rsc_permissions_mismatch: '${step}' was refused with ` +
@@ -487,7 +487,7 @@ export class InstallTargetMismatchError extends TeamsProvisionerError {
 }
 
 // ---------------------------------------------------------------------------
-// Delegated catalog-publish taxonomy (byte5ai/omadia#924).
+// Delegated catalog-publish taxonomy (byte5ai/idaria#924).
 //
 // `POST /appCatalogs/teamsApps` is DELEGATED-ONLY — Graph documents
 // application permissions as "Not supported." for that verb, and the field
@@ -704,7 +704,7 @@ export class DelegatedScopeRequiredError extends TeamsProvisionerError {
  * purged". Reporting that as `'already-absent'` would tell an operator the
  * `uniqueName` is free while the entry, and its 30-day reservation, is still
  * sitting in the bin — the exact shape of the confusion that cost a slug a
- * month in byte5ai/omadia#916. The error carries the id that WOULD have
+ * month in byte5ai/idaria#916. The error carries the id that WOULD have
  * worked, so the fix is a retry with a value the caller already has.
  */
 export class DeletedObjectIdMismatchError extends TeamsProvisionerError {
@@ -757,7 +757,7 @@ export class RecycleBinUnreadableError extends TeamsProvisionerError {
  *
  * The Bot Connector keeps rejecting such a bot with 401 while Azure Resource
  * Manager reports the new resource as healthy, and it does not recover
- * (byte5ai/omadia#2043, rollout defect D10: observed for 52 minutes, then
+ * (byte5ai/idaria#2043, rollout defect D10: observed for 52 minutes, then
  * given up). The way out is a new app registration, i.e. a new client id.
  * Deterministic, never transient.
  */
@@ -804,7 +804,7 @@ const TRANSIENT_TRANSPORT_PATTERN =
  *
  * The app-registration step branches on this to decide whether a partial
  * failure may be ROLLED BACK. Rolling back a transient failure is what burned
- * a provisioning slug for 30 days in byte5ai/omadia#916: the delete
+ * a provisioning slug for 30 days in byte5ai/idaria#916: the delete
  * soft-deleted a perfectly good app and reserved its `uniqueName`, so every
  * retry then collided with an object nobody could see.
  */
