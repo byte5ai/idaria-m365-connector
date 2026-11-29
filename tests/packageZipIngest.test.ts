@@ -4,7 +4,7 @@
  * Runs the real `npm run package` script and pushes every entry of the zip it
  * writes through a mirror of the kernel's zip ingest rules. A package the
  * kernel refuses is published, offered as the latest version by the Hub, and
- * answers 422 on every install (byte5ai/omadia#2043, rollout defect D1, in
+ * answers 422 on every install (byte5ai/idaria#2043, rollout defect D1, in
  * the Teams channel). Needs `npm run build` first: the script packages `dist/`.
  */
 

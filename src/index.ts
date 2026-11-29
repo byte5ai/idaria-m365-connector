@@ -1,5 +1,5 @@
 /**
- * @omadia/integration-microsoft365 — public surface.
+ * @idaria/integration-microsoft365 — public surface.
  *
  * Ships both the library exports (clients, types, errors) and the
  * plugin-form `activate()` entry point. The plugin registers THREE services:
@@ -9,11 +9,11 @@
  *     `ctx.services.get<Microsoft365Accessor>('microsoft365.graph')`.
  *   - `TeamsProvisionerAccessor` under `teamsProvisioner` (manifest
  *     capability `teamsProvisioner@1`) — per-agent Teams bot provisioning,
- *     consumed by the middleware agent factory (byte5ai/omadia#863-865).
- *   - `FacilitationFollowupService` (contract in `@omadia/plugin-api`) under
+ *     consumed by the middleware agent factory (byte5ai/idaria#863-865).
+ *   - `FacilitationFollowupService` (contract in `@idaria/plugin-api`) under
  *     `facilitation.followup` (manifest capability `facilitation.followup@1`)
  *     — free/busy, invitations and protocol mail for native facilitators
- *     (byte5ai/omadia#2043), see `docs/facilitation-followup.md`.
+ *     (byte5ai/idaria#2043), see `docs/facilitation-followup.md`.
  *
  * ⚠️ Error-name pair on this surface: `ConsentRequiredError` (graphObo.ts,
  * delegated calendar flow, thrown when a USER has not consented) vs
@@ -59,8 +59,8 @@ export type {
 } from './graphCalendarClient.js';
 
 // facilitation.followup@1 — app-only follow-up operations for native
-// facilitators (byte5ai/omadia#2043). The service contract itself is exported
-// by `@omadia/plugin-api`.
+// facilitators (byte5ai/idaria#2043). The service contract itself is exported
+// by `@idaria/plugin-api`.
 export {
   createFacilitationFollowupService,
   createAppOnlyGraphTransport,
@@ -83,7 +83,7 @@ export type { CachedSlot, SlotCacheOptions } from './slotCache.js';
 
 // ---------------------------------------------------------------------------
 // teamsProvisioner@1 — per-agent Teams bot provisioning (wave W0b, epic
-// byte5ai/omadia#860). Curated re-export of the subsystem's public surface;
+// byte5ai/idaria#860). Curated re-export of the subsystem's public surface;
 // the step-client classes stay internal to src/teamsProvisioner/.
 // ---------------------------------------------------------------------------
 
@@ -109,7 +109,7 @@ export {
   RscPermissionsMismatchError,
   classifyInstallTarget,
   isChatTarget,
-  // Delegated catalog publishing (byte5ai/omadia#924) — POST
+  // Delegated catalog publishing (byte5ai/idaria#924) — POST
   // /appCatalogs/teamsApps is delegated-only, so exactly one chain step runs
   // on a user token acquired once per tenant via the device-code flow.
   DelegatedSignInRequiredError,

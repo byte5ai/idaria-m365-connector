@@ -1,6 +1,6 @@
 /**
  * The kernel's word on a grant, asked before every follow-up operation
- * (byte5ai/omadia#2078, spec 2043 §5.11, since 0.10.0).
+ * (byte5ai/idaria#2078, spec 2043 §5.11, since 0.10.0).
  *
  * A caller that states `grant.grantId` runs under a kernel-issued grant. The
  * kernel then decides whether that grant is live (not revoked, not expired,
@@ -23,7 +23,7 @@ import type {
   FollowupRefusal,
   GrantOperation,
   GrantVerificationService,
-} from '@omadia/plugin-api';
+} from '@idaria/plugin-api';
 
 import { truncate } from '../graphClient.js';
 import { redactSecrets } from '../teamsProvisioner/redact.js';

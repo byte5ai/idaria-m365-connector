@@ -328,7 +328,7 @@ describe('TeamInstallClient.installToTeam', () => {
   });
 });
 
-// The uninstall direction (byte5ai/omadia#900): Graph deletes an installation
+// The uninstall direction (byte5ai/idaria#900): Graph deletes an installation
 // by INSTALLATION id, so it is a lookup-then-DELETE pair. "Not installed" —
 // whether the lookup misses or the DELETE races into a 404 — is the
 // idempotent 'already-absent' success, never an exception. 403/429 ride the

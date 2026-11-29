@@ -9,7 +9,7 @@ import {
 import { ProvisioningHttp } from '../src/teamsProvisioner/http.js';
 import { redactSecrets, redactUnknown } from '../src/teamsProvisioner/redact.js';
 
-// THE security suite for the delegated publish path (byte5ai/omadia#924).
+// THE security suite for the delegated publish path (byte5ai/idaria#924).
 //
 // Four values must never leave this subsystem in a log line, an error message,
 // an error's `cause` chain, or any field of a returned object: the delegated

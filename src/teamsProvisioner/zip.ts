@@ -2,7 +2,7 @@
  * Minimal deterministic ZIP writer for the app-package step — dependency-free
  * on purpose.
  *
- * WHY THIS EXISTS instead of a zip library: the Omadia plugin host installs
+ * WHY THIS EXISTS instead of a zip library: the idaria plugin host installs
  * nothing from a plugin ZIP (`build-zip.mjs` ships plain `tsc` output, no
  * `node_modules`), so a runtime `dependencies` entry can never be resolved at
  * load time — `import 'fflate'` would throw `ERR_MODULE_NOT_FOUND` in

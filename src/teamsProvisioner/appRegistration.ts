@@ -1,6 +1,6 @@
 /**
- * Entra app-registration step of `teamsProvisioner@1` (epic byte5ai/omadia#860,
- * capability issue byte5ai/omadia-m365-connector#3): create — and roll back —
+ * Entra app-registration step of `teamsProvisioner@1` (epic byte5ai/idaria#860,
+ * capability issue byte5ai/idaria-m365-connector#3): create — and roll back —
  * the "1 agent = 1 Entra app" identity.
  *
  * `createAppRegistration` chains THREE Graph writes:
@@ -13,7 +13,7 @@
  * and `addPassword` on that brand-new object can still answer 404
  * `Request_ResourceNotFound` for a few seconds. That is a replication window,
  * not a failure — the step polls through it (`directory.ts`) instead of
- * giving up (byte5ai/omadia#916).
+ * giving up (byte5ai/idaria#916).
  *
  * ROLLBACK IS NARROW, on purpose. A partial failure used to delete the app it
  * had just created; because a deleted Entra app is only SOFT-deleted, that
@@ -52,7 +52,7 @@
  * errors with step + status.
  */
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   asRecord,
@@ -135,7 +135,7 @@ export interface AppRegistrationClientOptions {
 /**
  * How long a delete made through this client counts as "moments ago": within
  * it, an application that is neither live nor in the recycle bin is treated as
- * not replicated yet, never as gone (byte5ai/omadia#2043, rollout defect D10).
+ * not replicated yet, never as gone (byte5ai/idaria#2043, rollout defect D10).
  */
 const RECENT_DELETE_WINDOW_MS = 10 * 60_000;
 /** Looks into the recycle bin for a tombstone this client expects there. */
@@ -162,7 +162,7 @@ export interface CreateAppRegistrationInput {
    * Called the MOMENT the registration exists — after create/adopt, BEFORE
    * the secret and the service principal. The caller persists `appId` here,
    * so an interruption anywhere in the rest of the chain leaves a RESUMABLE
-   * row instead of an orphaned app nobody knows about (byte5ai/omadia#916).
+   * row instead of an orphaned app nobody knows about (byte5ai/idaria#916).
    *
    * Best effort by design: a throwing callback is logged and the step
    * continues. The registration carries a `uniqueName`, so it stays
@@ -266,7 +266,7 @@ export type FindDeletedAppRegistrationResult =
 /**
  * Create/find, secret-rotate and roll back Entra app registrations. One step
  * client per provisioner; ordering across chain steps stays middleware-side
- * (agent factory, byte5ai/omadia#863-865).
+ * (agent factory, byte5ai/idaria#863-865).
  */
 export class AppRegistrationClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
@@ -311,7 +311,7 @@ export class AppRegistrationClient {
    * before anything else can fail.
    *
    * On a partial failure the ORIGINAL error is always rethrown, and what gets
-   * undone is deliberately narrow (byte5ai/omadia#916): a TRANSIENT failure
+   * undone is deliberately narrow (byte5ai/idaria#916): a TRANSIENT failure
    * undoes nothing, and a registration carrying a `uniqueName` is never
    * deleted — see {@link rollbackPartialCreate}.
    */
@@ -326,7 +326,7 @@ export class AppRegistrationClient {
 
     // The app_id is now the one durable fact of this step — hand it to the
     // caller BEFORE anything else can fail, so an interruption leaves a
-    // resumable row rather than an orphan (byte5ai/omadia#916).
+    // resumable row rather than an orphan (byte5ai/idaria#916).
     await this.notifyRegistrationCreated(input, registration, outcome);
 
     if (outcome === 'created') {
@@ -377,7 +377,7 @@ export class AppRegistrationClient {
       if (isTransientProvisioningFailure(err)) {
         // NOT a reason to undo anything. The registration is real and
         // adoptable by its uniqueName; deleting it here is precisely what
-        // reserved a slug for 30 days in byte5ai/omadia#916.
+        // reserved a slug for 30 days in byte5ai/idaria#916.
         this.log(
           `provisioner app-registration: transient failure after ${outcome === 'created' ? 'creating' : 'adopting'} ` +
             `'${registration.appId}' — leaving it in place for an idempotent re-run (${String(err)})`,
@@ -458,7 +458,7 @@ export class AppRegistrationClient {
    * in the recycle bin and holds its name for
    * {@link DELETED_ITEM_RETENTION_DAYS} days. That is why a "clean up and
    * retry" that stops at the delete makes the next attempt WORSE: it collides
-   * with an object nobody can see (byte5ai/omadia#916). Call this when the
+   * with an object nobody can see (byte5ai/idaria#916). Call this when the
    * intent is to free the slug, not to keep the app recoverable — a purge is
    * irreversible, and the appId dies with the object.
    *
@@ -707,7 +707,7 @@ export class AppRegistrationClient {
    * NEVER RESTORED (since 0.9.2). Until 0.9.1 the tombstone was restored,
    * which brought back the same client id. A bot resource re-created under an
    * app id that had one before is rejected by the Bot Connector for good
-   * (401), while Azure reports it healthy (byte5ai/omadia#2043, rollout
+   * (401), while Azure reports it healthy (byte5ai/idaria#2043, rollout
    * defect D10). A deleted identity is over; its name goes to a new one.
    * Restricted to a tombstone whose `uniqueName` matches ours exactly, i.e.
    * one this provisioner owns.
@@ -856,7 +856,7 @@ export class AppRegistrationClient {
    * paths independently, so a brand-new registration can still answer
    * `Request_ResourceNotFound` on this write after it already reads back
    * fine. Retried through that window; an exhausted budget raises the
-   * transient `DirectoryReplicationError` (byte5ai/omadia#916).
+   * transient `DirectoryReplicationError` (byte5ai/idaria#916).
    */
   private addPassword(
     registration: AppRegistration,
@@ -881,7 +881,7 @@ export class AppRegistrationClient {
    * application the caller owns" is refused. That 403 was reported as missing
    * admin consent, a verdict that sends an operator to a global administrator
    * for a permission the tenant already granted, and the identical re-run 90
-   * seconds later succeeded (byte5ai/omadia#2043, rollout defect D22).
+   * seconds later succeeded (byte5ai/idaria#2043, rollout defect D22).
    *
    * Same budget as the 404. When it runs out the error is the TRANSIENT
    * `DirectoryReplicationError`, carrying the last status and Graph's wording.
@@ -990,7 +990,7 @@ export class AppRegistrationClient {
    * `uniqueName`, i.e. nothing could ever find it again. A registration WITH
    * a uniqueName is kept: deleting it soft-deletes the object and reserves
    * that name for ${DELETED_ITEM_RETENTION_DAYS} days, which is how a single
-   * failed run used to make a slug unusable for a month (byte5ai/omadia#916).
+   * failed run used to make a slug unusable for a month (byte5ai/idaria#916).
    * Keeping it costs one adoptable app; deleting it costs the name.
    *
    * A registration found via `uniqueName` (`'already-existed'`) additionally

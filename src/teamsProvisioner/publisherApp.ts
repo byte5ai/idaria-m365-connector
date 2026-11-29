@@ -1,6 +1,6 @@
 /**
  * The PUBLISHER app — the minimal public-client Entra registration the
- * delegated catalog upload signs in as (byte5ai/omadia#924).
+ * delegated catalog upload signs in as (byte5ai/idaria#924).
  *
  * WHY A SECOND APP AT ALL. The device authorization grant only works for a
  * PUBLIC client, i.e. an app Entra will issue tokens to without a client
@@ -21,7 +21,7 @@
  * register anything by hand — the first sign-in provisions it.
  *
  * IDEMPOTENCY reuses the app-registration step's hard-won machinery rather than
- * re-deriving it (byte5ai/omadia#916): the qualified `uniqueName` is the
+ * re-deriving it (byte5ai/idaria#916): the qualified `uniqueName` is the
  * natural key, a taken name is ADOPTED rather than treated as a failure, Entra's
  * replication windows are polled through instead of reported, and a name held
  * by a soft-deleted app is recovered by restoring that app.
@@ -65,9 +65,10 @@ import { redactUnknown } from './redact.js';
 import { SINGLE_TENANT_SIGN_IN_AUDIENCE, type Idempotent } from './types.js';
 
 /** `uniqueName` prefix of the per-tenant publisher app. */
+// legacy unique name from before the rename to idaria; changing it creates a second app in the tenant.
 export const PUBLISHER_APP_UNIQUE_NAME_PREFIX = 'omadia-teams-publisher';
 /** Default portal display name — what an admin sees on the consent screen. */
-export const PUBLISHER_APP_DISPLAY_NAME = 'omadia Teams App Publisher';
+export const PUBLISHER_APP_DISPLAY_NAME = 'idaria Teams App Publisher';
 /** Graph's limit for `application.uniqueName`. */
 const MAX_UNIQUE_NAME_LENGTH = 64;
 
@@ -148,7 +149,7 @@ function publisherAppBody(displayName: string, uniqueName: string): Record<strin
     // grant answers `unauthorized_client` and no amount of consent helps.
     isFallbackPublicClient: true,
     // An explicitly EMPTY redirect list is the point of this whole design:
-    // the device code grant needs none, so a self-hosted omadia never has to
+    // the device code grant needs none, so a self-hosted idaria never has to
     // register its deployment URL anywhere.
     publicClient: { redirectUris: [] },
     requiredResourceAccess: [catalogResourceAccess()],
@@ -264,7 +265,7 @@ export class PublisherAppClient {
    * Resolve the registration behind a taken `uniqueName` — a live app on the
    * ordinary re-run, otherwise a soft-deleted one that still holds the name
    * and has to be restored. Mirrors the app-registration step's recovery
-   * (byte5ai/omadia#916) so a publisher app deleted by hand does not lock the
+   * (byte5ai/idaria#916) so a publisher app deleted by hand does not lock the
    * tenant out of signing in for 30 days.
    */
   private async adoptByUniqueName(uniqueName: string): Promise<PublisherApp> {

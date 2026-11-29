@@ -1,16 +1,16 @@
 schema_version: "1"
 
 identity:
-  id: "@omadia/integration-microsoft365"
+  id: "@idaria/integration-microsoft365"
   name: "Microsoft 365 Connector"
-  version: "0.12.1"
+  version: "0.13.0"
   kind: "integration"
   domain: "m365"
   description: "Gemeinsamer Microsoft-Graph-Layer (Bot-Framework App-Registration) für alle Microsoft-365-Konsumenten. Stellt den Kernel-Service 'microsoft365.graph' (Microsoft365Accessor) bereit — konsumiert vom Teams-Channel und den Kalender-Tools."
   authors:
     - name: "byte5 GmbH"
-      email: "info@omadia.ai"
-      url: "https://omadia.ai"
+      email: "info@idaria.ai"
+      url: "https://idaria.ai"
   license: "MIT"
   categories:
     - "integration"
@@ -30,15 +30,15 @@ lifecycle:
 service_types:
   - service: "microsoft365.graph"
     type:
-      from: "@omadia/integration-microsoft365"
+      from: "@idaria/integration-microsoft365"
       name: "Microsoft365Accessor"
-  # teamsProvisioner@1 (epic byte5ai/omadia#860) — per-agent Teams bot
+  # teamsProvisioner@1 (epic byte5ai/idaria#860) — per-agent Teams bot
   # provisioning (Entra app + Azure bot + app package + catalog + team
   # install). The registry key is the BARE name; the versioned form lives in
   # `provides:` below. Consumed by the middleware agent factory.
   - service: "teamsProvisioner"
     type:
-      from: "@omadia/integration-microsoft365"
+      from: "@idaria/integration-microsoft365"
       name: "TeamsProvisionerAccessor"
 
 # Capability announcement for the resolver — the versioned manifest ref of
@@ -47,17 +47,17 @@ service_types:
 provides:
   # microsoft365.graph@1 (since 0.12.1) — the versioned ref of the
   # `microsoft365.graph` service type above. The Plugin Builder derives a
-  # generated agent's `requires:` from it (byte5ai/omadia#1779); without it a
+  # generated agent's `requires:` from it (byte5ai/idaria#1779); without it a
   # draft that reads Graph could not declare the service at all.
   - "microsoft365.graph@1"
   - "teamsProvisioner@1"
-  # facilitation.followup@1 (epic byte5ai/omadia#2043) — free/busy, invitations
+  # facilitation.followup@1 (epic byte5ai/idaria#2043) — free/busy, invitations
   # and protocol mail for native facilitators. Deliberately NOT listed under
   # `service_types`: that registry offers services to builder-generated agents,
   # and this one is for the facilitation engine only.
   - "facilitation.followup@1"
 
-# grantVerification@1 (byte5ai/omadia#2078, since 0.10.0) — the kernel's word on
+# grantVerification@1 (byte5ai/idaria#2078, since 0.10.0) — the kernel's word on
 # a kernel-issued grant, asked before every facilitation.followup operation
 # whose caller states a grant id. Under `optional_requires:` because a kernel
 # before #2078 has no such service and this plugin must still activate there:
@@ -120,25 +120,25 @@ setup:
 
       Publishing a Teams app package (`POST /appCatalogs/teamsApps`) is the one
       step Microsoft Graph does **not** support with application permissions —
-      the reference says "Not supported." for that verb. omadia therefore asks
+      the reference says "Not supported." for that verb. idaria therefore asks
       a tenant administrator to sign in **once** per tenant. Every agent
       provisioned afterwards publishes automatically; there is no manual upload
       per agent.
 
-      omadia registers a minimal helper app for this itself (public client, no
+      idaria registers a minimal helper app for this itself (public client, no
       client secret, one delegated permission: `AppCatalog.ReadWrite.All`).
-      Start the sign-in from the omadia UI, open the shown URL, enter the code,
+      Start the sign-in from the idaria UI, open the shown URL, enter the code,
       and approve for your organization. If the sign-in page says approval is
-      required, an admin must first open the consent link omadia displays.
+      required, an admin must first open the consent link idaria displays.
 
       > Note: if your tenant blocks the OAuth device code flow via Conditional
       > Access ("authentication flows"), the sign-in fails. Add an exception for
-      > the omadia publisher app — it holds two delegated permissions and no
+      > the idaria publisher app — it holds two delegated permissions and no
       > secret.
 
       #### One more sign-in as of 0.8.0
 
-      The sign-in now also asks for the delegated `Chat.ReadBasic`, so omadia
+      The sign-in now also asks for the delegated `Chat.ReadBasic`, so idaria
       can OFFER the administrator's chats as install targets instead of asking
       an operator to paste a chat id. Microsoft Graph has no tenant-wide
       application-permission route for listing chats at all — bare
@@ -235,27 +235,27 @@ setup:
       Das Veröffentlichen eines Teams-App-Pakets (`POST /appCatalogs/teamsApps`)
       ist der einzige Schritt, den Microsoft Graph **nicht** mit
       Application-Permissions unterstützt — die Referenz sagt dort ausdrücklich
-      "Not supported.". omadia bittet deshalb **einmal pro Tenant** einen
+      "Not supported.". idaria bittet deshalb **einmal pro Tenant** einen
       Administrator um eine Anmeldung. Alle danach provisionierten Agenten
       werden vollautomatisch veröffentlicht; es gibt keinen manuellen Upload pro
       Agent.
 
-      Die dafür nötige minimale Hilfs-App legt omadia selbst an (Public Client,
+      Die dafür nötige minimale Hilfs-App legt idaria selbst an (Public Client,
       kein Client-Secret, genau eine delegierte Berechtigung:
-      `AppCatalog.ReadWrite.All`). Anmeldung in der omadia-Oberfläche starten,
+      `AppCatalog.ReadWrite.All`). Anmeldung in der idaria-Oberfläche starten,
       angezeigte URL öffnen, Code eingeben, für die Organisation zustimmen.
       Meldet die Anmeldeseite, dass eine Genehmigung nötig ist, muss ein Admin
-      zuerst den von omadia angezeigten Consent-Link öffnen.
+      zuerst den von idaria angezeigten Consent-Link öffnen.
 
       > Hinweis: Blockiert der Tenant den OAuth-Device-Code-Flow per Conditional
       > Access ("Authentifizierungsflows"), schlägt die Anmeldung fehl. Dann eine
-      > Ausnahme für die omadia-Publisher-App eintragen — sie hält zwei
+      > Ausnahme für die idaria-Publisher-App eintragen — sie hält zwei
       > delegierte Berechtigungen und kein Secret.
 
       #### Eine weitere Anmeldung ab 0.8.0
 
       Die Anmeldung fragt jetzt zusätzlich die delegierte Berechtigung
-      `Chat.ReadBasic` ab, damit omadia die Chats des angemeldeten Admins als
+      `Chat.ReadBasic` ab, damit idaria die Chats des angemeldeten Admins als
       Installationsziele **anbieten** kann, statt eine Chat-ID abtippen zu
       lassen. Microsoft Graph bietet für das Auflisten von Chats überhaupt
       keinen mandantenweiten Application-Weg — `GET /chats` ist rein delegiert,

@@ -1,6 +1,6 @@
 # Delegated catalog publishing
 
-Since **0.6.0** — [byte5ai/omadia#924](https://github.com/byte5ai/omadia/issues/924).
+Since **0.6.0** — [byte5ai/idaria#924](https://github.com/byte5ai/idaria/issues/924).
 
 ## The problem
 
@@ -51,7 +51,7 @@ pollDelegatedSignIn ──┘        │
 ### Why the device authorization grant, not authorization code
 
 An authorization-code (redirect) flow needs a redirect URI registered in Entra
-**per deployment URL**. omadia is self-hosted: every instance answers on a
+**per deployment URL**. idaria is self-hosted: every instance answers on a
 different host, and moving one would silently break the flow until someone
 edited the app registration by hand. The device authorization grant
 ([RFC 8628](https://tools.ietf.org/html/rfc8628)) has no redirect URI at all,
@@ -98,7 +98,7 @@ never publishes a Teams app never registers one, and activation stays
 side-effect free.
 
 Idempotency reuses the app-registration step's machinery from
-[byte5ai/omadia#916](https://github.com/byte5ai/omadia/issues/916) rather than
+[byte5ai/idaria#916](https://github.com/byte5ai/idaria/issues/916) rather than
 re-deriving it: a taken `uniqueName` is adopted, Entra's replication windows are
 polled through, and a name held by a soft-deleted app is recovered by restoring
 that app. An adopted app is also **reconciled** — one registered by an older

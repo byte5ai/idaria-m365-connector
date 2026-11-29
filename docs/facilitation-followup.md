@@ -1,8 +1,8 @@
 # facilitation.followup@1 — follow-ups for native facilitators
 
 Since 0.9.0. Issue
-[#18](https://github.com/byte5ai/omadia-m365-connector/issues/18), epic
-byte5ai/omadia#2043, kernel spec §5.11.
+[#18](https://github.com/byte5ai/idaria-m365-connector/issues/18), epic
+byte5ai/idaria#2043, kernel spec §5.11.
 
 > **Verification status (2026-11-18).** The three Graph calls were run live in
 > the byte5 tenant with an app scoped by RBAC for Applications to one organiser
@@ -25,7 +25,7 @@ has into mail and calendars.
 |---|---|
 | ServiceRegistry key | `facilitation.followup` |
 | Manifest capability | `facilitation.followup@1` |
-| Contract | `FacilitationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@omadia/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/omadia#2119 |
+| Contract | `FacilitationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
 | Consumer | the facilitation engine plugin; it passes the grant with every call |
 | Auth | application permissions (client credentials) of the connector app |
 
@@ -109,7 +109,7 @@ Addresses and content are not logged.
 
 ### Kernel-issued grants (since 0.10.0)
 
-With kernel grants (byte5ai/omadia#2078) the engine issues a grant under an
+With kernel grants (byte5ai/idaria#2078) the engine issues a grant under an
 execution scope and states its id as `grant.grantId`. The connector then asks
 the kernel's `grantVerification` service before every operation, with the
 operation (`free_busy`, `create_invitation`, `send_mail`) and every address
@@ -195,17 +195,17 @@ Connect-ExchangeOnline
 
 # 1. Register the connector app's service principal in Exchange. Both ids are
 #    on the ENTERPRISE APPLICATION, not on the app registration.
-New-ServicePrincipal -AppId <app id> -ObjectId <service principal object id> -DisplayName "omadia M365 connector"
+New-ServicePrincipal -AppId <app id> -ObjectId <service principal object id> -DisplayName "idaria M365 connector"
 
 # 2. A scope that matches exactly the organiser mailbox (the filter is our example).
-New-ManagementScope -Name "omadia facilitation organiser" `
+New-ManagementScope -Name "idaria facilitation organiser" `
   -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'facilitator@contoso.com'"
 
 # 3. The two roles, limited to that scope.
 New-ManagementRoleAssignment -App <app id> -Role "Application Calendars.ReadWrite" `
-  -CustomResourceScope "omadia facilitation organiser"
+  -CustomResourceScope "idaria facilitation organiser"
 New-ManagementRoleAssignment -App <app id> -Role "Application Mail.Send" `
-  -CustomResourceScope "omadia facilitation organiser"
+  -CustomResourceScope "idaria facilitation organiser"
 
 # 4. Check: in scope for the organiser, not for any other mailbox.
 Test-ServicePrincipalAuthorization -Identity <app id> -Resource facilitator@contoso.com
@@ -236,10 +236,10 @@ Only if F1 shows every colleague as "availability unknown" there: keep the two
 assignments above and add a second, read-only one for the participants:
 
 ```powershell
-New-ManagementScope -Name "omadia facilitation participants" `
+New-ManagementScope -Name "idaria facilitation participants" `
   -RecipientRestrictionFilter "<filter matching the participant group>"
 New-ManagementRoleAssignment -App <app id> -Role "Application Calendars.Read" `
-  -CustomResourceScope "omadia facilitation participants"
+  -CustomResourceScope "idaria facilitation participants"
 ```
 
 (An administrative unit can be used as the scope instead.)
@@ -324,7 +324,7 @@ once from a real facilitation and confirm alongside:
 ## Sources
 
 Microsoft Learn, read on 2026-11-18; the full source list with page dates is
-in the Teams evaluation for byte5ai/omadia#2043.
+in the Teams evaluation for byte5ai/idaria#2043.
 
 - Graph v1.0 reference: `calendar: getSchedule`, `Create event`, `user: sendMail`
 - Graph: *Get free/busy schedule* (limits: 20 schedules, 62 days), *Online

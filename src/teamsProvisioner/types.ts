@@ -2,11 +2,11 @@
  * `teamsProvisioner@1` — shared types for the Teams provisioning capability.
  *
  * Backs the "1 agent = 1 Entra app + 1 Azure bot + 1 Teams app package" model
- * of the multi-agent Teams identities epic (byte5ai/omadia#860, capability
- * issue byte5ai/omadia-m365-connector#3). Provisioning is token-based REST
+ * of the multi-agent Teams identities epic (byte5ai/idaria#860, capability
+ * issue byte5ai/idaria-m365-connector#3). Provisioning is token-based REST
  * only (Microsoft Graph + ARM `management.azure.com`) — no `az` CLI.
  *
- * The two-constant split mirrors `transcription.ts` in @omadia/plugin-api:
+ * The two-constant split mirrors `transcription.ts` in @idaria/plugin-api:
  * the bare name is the SERVICE-REGISTRY key, the `@1`-suffixed form is the
  * MANIFEST capability ref (`provides` / `requires`). Never use the versioned
  * form as a registry key — `declaredServiceNames()` strips the version before
@@ -22,7 +22,7 @@
  *
  * The provisioner exposes the individual chain steps (register app → client
  * secret → Azure bot → catalog upload → team install); the provisioning STATE
- * MACHINE lives middleware-side in the agent factory (byte5ai/omadia#863-865),
+ * MACHINE lives middleware-side in the agent factory (byte5ai/idaria#863-865),
  * which consumes this capability. Keep this surface minimal and typed.
  */
 
@@ -213,7 +213,7 @@ export interface UploadToCatalogInput {
   /**
    * SECRET. Delegated (user) access token for `POST /appCatalogs/teamsApps`.
    *
-   * REQUIRED IN PRACTICE, optional in the type (byte5ai/omadia#924): Graph
+   * REQUIRED IN PRACTICE, optional in the type (byte5ai/idaria#924): Graph
    * supports this verb for delegated permissions only, so an app-only upload is
    * refused no matter which app roles are consented. The field stays optional
    * so the interface remains signature-compatible for consumers compiled

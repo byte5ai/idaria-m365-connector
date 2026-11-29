@@ -1,6 +1,6 @@
 /**
  * manifestSetup.test.ts — proves the provisioning credentials documentation
- * (wave W0b, epic byte5ai/omadia#860, credentials issue #2).
+ * (wave W0b, epic byte5ai/idaria#860, credentials issue #2).
  *
  * Asserts that README.md and INTEGRATION.md document the three additional
  * Graph application scopes required by teamsProvisioner@1 and the

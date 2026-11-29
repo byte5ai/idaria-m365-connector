@@ -73,7 +73,7 @@ describe('idempotency and degradation result types', () => {
     tenantMode: 'customer',
     signInAudience: SINGLE_TENANT_SIGN_IN_AUDIENCE,
     displayName: 'HR Agent',
-    uniqueName: 'omadia-agent-hr',
+    uniqueName: 'idaria-agent-hr',
   };
 
   it('Idempotent<T> lets callers branch on outcome without string-matching', () => {
@@ -93,9 +93,9 @@ describe('idempotency and degradation result types', () => {
 
   it('BotProvisioningOutcome discriminates provisioned vs registration-only', () => {
     const bot: AzureBot = {
-      botName: 'omadia-agent-hr',
+      botName: 'idaria-agent-hr',
       resourceId:
-        '/subscriptions/s/resourceGroups/rg/providers/Microsoft.BotService/botServices/omadia-agent-hr',
+        '/subscriptions/s/resourceGroups/rg/providers/Microsoft.BotService/botServices/idaria-agent-hr',
       msaAppId: registration.appId,
       messagingEndpoint: 'https://example.invalid/api/teams/messages/hr',
     };
@@ -175,7 +175,7 @@ describe('error taxonomy', () => {
 });
 
 // ---------------------------------------------------------------------------
-// byte5ai/omadia#916 — classification decides whether a partial provisioning
+// byte5ai/idaria#916 — classification decides whether a partial provisioning
 // failure may be rolled back. Rolling back a transient one soft-deletes a
 // perfectly good app and reserves its uniqueName for 30 days.
 // ---------------------------------------------------------------------------
@@ -217,14 +217,14 @@ describe('transient-failure classification (#916)', () => {
   });
 
   it('UniqueNameReservedError explains the reservation and stays terminal', () => {
-    const err = new UniqueNameReservedError('omadia-teams-bot-hr', {
+    const err = new UniqueNameReservedError('idaria-teams-bot-hr', {
       deletedObjectId: 'del-1',
       deletedDateTime: '2026-08-28T10:19:32Z',
       hint: 'name held by a soft-deleted app',
     });
     assert.ok(err instanceof TeamsProvisionerError);
     assert.equal(err.name, 'UniqueNameReservedError');
-    assert.equal(err.uniqueName, 'omadia-teams-bot-hr');
+    assert.equal(err.uniqueName, 'idaria-teams-bot-hr');
     assert.equal(err.deletedObjectId, 'del-1');
     assert.equal(err.retentionDays, DELETED_ITEM_RETENTION_DAYS);
     assert.match(err.message, /unique_name_reserved/);

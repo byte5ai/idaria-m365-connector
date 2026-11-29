@@ -1,6 +1,6 @@
 /**
- * Catalog-upload step of `teamsProvisioner@1` (epic byte5ai/omadia#860,
- * capability issue byte5ai/omadia-m365-connector#3): publish a zipped Teams
+ * Catalog-upload step of `teamsProvisioner@1` (epic byte5ai/idaria#860,
+ * capability issue byte5ai/idaria-m365-connector#3): publish a zipped Teams
  * app package into the TENANT app catalog — the link between "1 Entra app +
  * 1 Azure bot" and the team install that follows.
  *
@@ -9,7 +9,7 @@
  * plain `Uint8Array` parameter — no compile/test dependency on the packaging
  * unit; any buffer works.
  *
- * THE UPLOAD IS THE ONE DELEGATED STEP OF THE WHOLE CHAIN (byte5ai/omadia#924).
+ * THE UPLOAD IS THE ONE DELEGATED STEP OF THE WHOLE CHAIN (byte5ai/idaria#924).
  * Graph documents application permissions for `POST /appCatalogs/teamsApps` as
  * "Not supported.", and the field test matches: with a single app-only token
  * the catalog LOOKUP below succeeds while the UPLOAD is rejected, although
@@ -34,7 +34,7 @@
  * All HTTP goes through the shared {@link ProvisioningHttp} choke point (one
  * token cache, Retry-After-honouring 429 backoff → `ProvisioningThrottledError`
  * when exhausted, 403 → `ConsentMissingError`). The typed 403 is load-bearing:
- * the middleware agent factory (byte5ai/omadia#863-865) branches on it to fall
+ * the middleware agent factory (byte5ai/idaria#863-865) branches on it to fall
  * back. This module opens no second token cache and does no fetch of its own.
  *
  * The DELEGATED publish translates that 403 one step further, into
@@ -208,7 +208,7 @@ export interface CatalogUploadClientOptions {
 /**
  * Publish Teams app packages into the tenant app catalog. One step client
  * per provisioner; ordering across chain steps stays middleware-side (agent
- * factory, byte5ai/omadia#863-865).
+ * factory, byte5ai/idaria#863-865).
  */
 export class CatalogUploadClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
@@ -419,7 +419,7 @@ export class CatalogUploadClient {
    * Reset counterpart of the upload: remove the published app from the tenant
    * catalog — `DELETE /appCatalogs/teamsApps/{id}`.
    *
-   * DELEGATED, for exactly the reason the upload is (byte5ai/omadia#924).
+   * DELEGATED, for exactly the reason the upload is (byte5ai/idaria#924).
    * Graph's permission table for this verb reads "Not supported." under
    * Application in BOTH the least- and higher-privileged columns, so no app
    * role makes it work. The good news is that it needs the same delegated

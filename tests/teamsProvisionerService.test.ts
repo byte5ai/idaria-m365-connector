@@ -1,6 +1,6 @@
 /**
  * teamsProvisionerService.test.ts — proves the WIRING unit of wave W0b
- * (epic byte5ai/omadia#860, capability issue #3): capability assembly
+ * (epic byte5ai/idaria#860, capability issue #3): capability assembly
  * (`createTeamsProvisioner`), service registration in `activate()`, the
  * barrel exports, and the manifest/package hub edits (version bump, ARM
  * setup fields, network allowlist, runtime_write, service_types, provides,
@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { FacilitationFollowupService, PluginContext } from '@omadia/plugin-api';
+import type { FacilitationFollowupService, PluginContext } from '@idaria/plugin-api';
 
 import { activate } from '../src/plugin.js';
 import * as barrel from '../src/index.js';
@@ -42,7 +42,7 @@ const APP_SECRET = 'bot-framework-app-secret';
 
 const ARM_CORE_CONFIG = {
   [AZURE_SUBSCRIPTION_ID_FIELD]: '22222222-3333-4444-5555-666666666666',
-  [AZURE_RESOURCE_GROUP_FIELD]: 'rg-omadia-bots',
+  [AZURE_RESOURCE_GROUP_FIELD]: 'rg-idaria-bots',
   [AZURE_REGION_FIELD]: 'global',
 };
 
@@ -141,8 +141,8 @@ describe('activate() — service registration', () => {
     assert.equal(provisioner.canCreateBots, false);
     assert.equal(provisioner.tenantMode, 'customer');
     const outcome = await provisioner.createBot({
-      botName: 'omadia-agent-bot',
-      displayName: 'Omadia Agent',
+      botName: 'idaria-agent-bot',
+      displayName: 'idaria Agent',
       msaAppId: APP_ID,
       msaAppTenantId: TENANT,
       messagingEndpoint: 'https://example.org/api/messages',
@@ -259,8 +259,8 @@ describe('createTeamsProvisioner — capability assembly', () => {
     assert.equal(provisioner.canCreateBots, false);
     // createBot answers registration-only WITHOUT touching the trap fetch.
     const outcome = await provisioner.createBot({
-      botName: 'omadia-agent-bot',
-      displayName: 'Omadia Agent',
+      botName: 'idaria-agent-bot',
+      displayName: 'idaria Agent',
       msaAppId: APP_ID,
       msaAppTenantId: TENANT,
       messagingEndpoint: 'https://example.org/api/messages',
@@ -303,7 +303,7 @@ describe('createTeamsProvisioner — capability assembly', () => {
       // could not express. Consumers feature-detect these two.
       'installToChat',
       'uninstallFromChat',
-      // Delegated catalog publishing (0.6.0, byte5ai/omadia#924).
+      // Delegated catalog publishing (0.6.0, byte5ai/idaria#924).
       'uploadToCatalogDelegated',
       'startDelegatedSignIn',
       'pollDelegatedSignIn',
@@ -320,7 +320,7 @@ describe('createTeamsProvisioner — capability assembly', () => {
       // take the app back out of the tenant catalog.
       'purgeDeletedAppRegistration',
       'removeFromCatalog',
-      // 0.9.2 (byte5ai/omadia#2043 D10) — the Bot Connector probe and the
+      // 0.9.2 (byte5ai/idaria#2043 D10) — the Bot Connector probe and the
       // recycle-bin lookup a reset confirms its purge with.
       'probeBot',
       'findDeletedAppRegistration',
@@ -435,28 +435,29 @@ describe('manifest.yaml / package.json hub edits', () => {
     //         (`consentedPermissionSet`) in BOTH directions; without it Graph
     //         refuses every install of our seven-RSC packages.
     // 0.9.0 — `facilitation.followup@1`: free/busy, invitations and protocol
-    //         mail for native facilitators (#18, epic byte5ai/omadia#2043).
+    //         mail for native facilitators (#18, epic byte5ai/idaria#2043).
     // 0.9.1 — Graph errors arrive whole and structured; the chat listing pages
-    //         to the end and reports truncation (byte5ai/omadia#2043 D7, D8).
+    //         to the end and reports truncation (byte5ai/idaria#2043 D7, D8).
     // 0.9.2 — a deleted identity is over: honest purge, no restore, no second
-    //         bot under a used app id, and `probeBot` (byte5ai/omadia#2043 D10).
+    //         bot under a used app id, and `probeBot` (byte5ai/idaria#2043 D10).
     // 0.9.3 — a 403 on a follow-up write to a fresh registration is
-    //         replication, not missing consent (byte5ai/omadia#2043 D22).
+    //         replication, not missing consent (byte5ai/idaria#2043 D22).
     // 0.10.0 — the kernel's `grantVerification` is asked before every
-    //          follow-up operation under a kernel-issued grant (byte5ai/omadia#2078).
+    //          follow-up operation under a kernel-issued grant (byte5ai/idaria#2078).
     // 0.11.0 — spec 2042 plugin boundary: `compat.core` >=1.78.0, the Bot
     //          Connector host joins the egress allow-list.
     // 0.12.0 — `fetchChannelMessage` reads Teams channel messages through
     //          Graph (`GraphRequestError` on non-2xx).
-    // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/omadia#1779).
-    assert.equal(pkg.version, '0.12.1');
+    // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/idaria#1779).
+    // 0.13.0 — product rename: plugin id `@idaria/integration-microsoft365`.
+    assert.equal(pkg.version, '0.13.0');
     assert.ok(
       manifest.includes(`version: "${pkg.version}"`),
       'manifest.yaml must carry the same version as package.json',
     );
   });
 
-  it('declares microsoft365.graph as a versioned capability (byte5ai/omadia#1779)', () => {
+  it('declares microsoft365.graph as a versioned capability (byte5ai/idaria#1779)', () => {
     // The Plugin Builder writes `requires: ['microsoft365.graph@^1']` for a
     // draft that reads Graph, with the major taken from this entry.
     assert.ok(manifest.includes('service: "microsoft365.graph"'));

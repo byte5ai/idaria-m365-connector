@@ -1,6 +1,6 @@
 /**
  * Secret redaction for every string this subsystem is about to log, put into
- * an `Error` message, or hand back to a caller (byte5ai/omadia#924).
+ * an `Error` message, or hand back to a caller (byte5ai/idaria#924).
  *
  * The provisioner already had ONE secret to keep out of its output: the Entra
  * client secret from `addPassword`, handled by never touching the value. The
@@ -50,7 +50,7 @@ const SECRET_FIELD_NAMES = [
  * IS listed. Meanwhile `error.code` is how every Graph and ARM error envelope
  * names its machine-readable reason, and redacting that would blind the very
  * failure classification this codebase depends on: the taken-bot-handle verdict
- * (byte5ai/omadia#921) and the taken-uniqueName conflict rules both branch on
+ * (byte5ai/idaria#921) and the taken-uniqueName conflict rules both branch on
  * reading `code` back out of an error message.
  */
 
@@ -88,7 +88,7 @@ const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/g
  * ONE EXEMPTION: a run of letters only. Graph relays the names of its backend
  * requests, and `IsUserAuthorizedToGrantGroupResourceSpecificPermissionsRequest`
  * is 62 letters. 0.9.0 replaced it with `[redacted]` in the one error where
- * that name was the whole diagnosis (byte5ai/omadia#2043, rollout defect D7).
+ * that name was the whole diagnosis (byte5ai/idaria#2043, rollout defect D7).
  * A credential is base64url of random bytes: the chance that 60 of its
  * characters hold no digit, `-` or `_` is about 4 in a million, and real ones
  * are several times longer.

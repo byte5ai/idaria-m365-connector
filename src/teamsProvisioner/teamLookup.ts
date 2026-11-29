@@ -1,9 +1,9 @@
 /**
- * Team-lookup step of `teamsProvisioner@1` (byte5ai/omadia#860): resolve ONE
+ * Team-lookup step of `teamsProvisioner@1` (byte5ai/idaria#860): resolve ONE
  * team id to its display name.
  *
  * WHY IT EXISTS. Everything else in this capability addresses a team by its
- * GUID, and so did every operator screen built on it — the omadia agent detail
+ * GUID, and so did every operator screen built on it — the idaria agent detail
  * page listed a provisioned agent's teams as bare
  * `19:…@thread.tacv2` / group-object-id strings, which no operator can read.
  * The middleware cannot resolve them itself: it holds no Graph credentials and

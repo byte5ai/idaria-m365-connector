@@ -92,7 +92,7 @@ const VERSION = '1.4.2';
 // Any buffer works — deliberately NOT a real zip (no buildAppPackage dependency).
 const PACKAGE_ZIP = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x2a]);
 /**
- * Since 0.6.0 the upload is DELEGATED-ONLY (byte5ai/omadia#924): Graph does not
+ * Since 0.6.0 the upload is DELEGATED-ONLY (byte5ai/idaria#924): Graph does not
  * support application permissions for POST /appCatalogs/teamsApps, so every
  * upload here carries a user token. The catalog LOOKUP stays app-only, which is
  * why the 409 re-resolution below still works without one.
@@ -268,7 +268,7 @@ describe('CatalogUploadClient.uploadToCatalog', () => {
     assert.equal(call.url, UPLOAD_URL);
     const headers = call.init?.headers as Record<string, string>;
     // The DELEGATED token, not the app-only one from the token cache: Graph
-    // refuses application permissions for this verb (byte5ai/omadia#924).
+    // refuses application permissions for this verb (byte5ai/idaria#924).
     assert.equal(headers['Authorization'], `Bearer ${DELEGATED_TOKEN}`);
     assert.equal(headers['content-type'], 'application/zip');
     assert.deepEqual(new Uint8Array(call.init?.body as Uint8Array), PACKAGE_ZIP);
@@ -350,7 +350,7 @@ describe('CatalogUploadClient.uploadToCatalog', () => {
     // "the connector app is missing an app role" — it means the tenant never
     // consented to the delegated scope on the PUBLISHER app. Reporting the
     // app-only error here would send an operator to fix the wrong registration
-    // (byte5ai/omadia#924).
+    // (byte5ai/idaria#924).
     const { client } = harness([
       route(UPLOAD_URL_MATCH, {
         status: 403,

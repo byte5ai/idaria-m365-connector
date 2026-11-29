@@ -1,6 +1,6 @@
 /**
- * Azure-bot step of `teamsProvisioner@1` (epic byte5ai/omadia#860, capability
- * issue byte5ai/omadia-m365-connector#3): create — and roll back — the
+ * Azure-bot step of `teamsProvisioner@1` (epic byte5ai/idaria#860, capability
+ * issue byte5ai/idaria-m365-connector#3): create — and roll back — the
  * "1 agent = 1 Azure bot" resource via ARM REST.
  *
  * `createBot` chains TWO ARM writes:
@@ -40,7 +40,7 @@
  */
 
 import { ARM_MANAGEMENT_HOST, type ArmConfigResult } from './config.js';
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   BotAppIdRetiredError,
@@ -67,7 +67,7 @@ export const BOT_SKU_F0 = 'F0';
 /** Pinned ARM body literal: the SingleTenant invariant, ARM-side. */
 export const BOT_MSA_APP_TYPE_SINGLE_TENANT = 'SingleTenant';
 /**
- * Bot Framework handle bounds (byte5ai/omadia#921). Stricter than the ARM
+ * Bot Framework handle bounds (byte5ai/idaria#921). Stricter than the ARM
  * resource-name rule the same string also has to satisfy: 4-42 chars,
  * alphanumerics and hyphens only, no leading/trailing hyphen.
  */
@@ -145,7 +145,7 @@ export interface BotServiceClientOptions {
  * Create/enable, probe and roll back Azure Bot resources via ARM REST — the
  * Azure-bot step of the chain. One step client per provisioner; ordering
  * across chain steps stays middleware-side (agent factory,
- * byte5ai/omadia#863-865).
+ * byte5ai/idaria#863-865).
  */
 export class BotServiceClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
@@ -235,7 +235,7 @@ export class BotServiceClient {
     } catch (err) {
       // ARM reports a taken GLOBAL handle as a 400 `InvalidBotData`, not a
       // 409 — an untyped client error that reads like a payload bug and gets
-      // retried as one (byte5ai/omadia#921). Promote it to the typed verdict
+      // retried as one (byte5ai/idaria#921). Promote it to the typed verdict
       // so the caller fails fast with an explanation.
       if (isBotNameTakenError(err)) {
         throw new BotHandleUnavailableError(botName, err.status, err);
@@ -459,7 +459,7 @@ function requireNonEmpty(value: string, field: string): string {
 
 /**
  * One string has to satisfy TWO different rule sets, and the stricter one
- * wins (byte5ai/omadia#921).
+ * wins (byte5ai/idaria#921).
  *
  * The ARM resource name for `Microsoft.BotService/botServices` tolerates 2-64
  * chars of `[A-Za-z0-9._-]`. The Bot Framework HANDLE the same string becomes

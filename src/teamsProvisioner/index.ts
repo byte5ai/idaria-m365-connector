@@ -1,14 +1,14 @@
 /**
  * `teamsProvisioner@1` — capability assembly + public surface of the
- * provisioning subsystem (wiring unit of wave W0b, epic byte5ai/omadia#860,
- * capability issue byte5ai/omadia-m365-connector#3).
+ * provisioning subsystem (wiring unit of wave W0b, epic byte5ai/idaria#860,
+ * capability issue byte5ai/idaria-m365-connector#3).
  *
  * {@link createTeamsProvisioner} wires the step clients around ONE shared
  * {@link ProvisioningHttp} choke point (single token cache, one 403/409/429
  * matrix) and returns the {@link TeamsProvisionerAccessor} that `activate()`
  * publishes under {@link TEAMS_PROVISIONER_SERVICE_NAME}. The provisioning
  * STATE MACHINE (ordering, persistence, retries across steps) lives
- * middleware-side in the agent factory (byte5ai/omadia#863-865) — this
+ * middleware-side in the agent factory (byte5ai/idaria#863-865) — this
  * surface exposes exactly the individual chain steps.
  *
  * SERVICE-BOUNDARY INVARIANT — no cleartext secrets. The app-registration
@@ -23,7 +23,7 @@
  * `uniqueName` adopts the existing registration (including one restored from
  * the recycle bin), Entra's replication windows are polled through rather
  * than reported as failures, and a transient failure never rolls the
- * registration back (byte5ai/omadia#916). Callers that persist the app id
+ * registration back (byte5ai/idaria#916). Callers that persist the app id
  * should pass `onRegistrationCreated` so an interrupted chain leaves a
  * resumable row.
  *
@@ -33,7 +33,7 @@
  * Activation itself NEVER throws over missing ARM setup fields.
  */
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import type { AadClientCredential } from '../graphClient.js';
 import {
@@ -146,7 +146,7 @@ export interface TeamsProvisionerAccessor {
    * existing registration, Entra's replication windows are polled through,
    * and rollback of a partial failure is narrow — never on a transient error,
    * never deleting a registration that carries a `uniqueName`
-   * (byte5ai/omadia#916).
+   * (byte5ai/idaria#916).
    */
   createAppRegistration(
     input: CreateAppRegistrationInput,
@@ -186,7 +186,7 @@ export interface TeamsProvisionerAccessor {
    *
    * `getBot` reads Azure Resource Manager, which reports a bot as healthy that
    * the Bot Connector rejects with 401 and Teams shows as invalid: a bot
-   * re-created under an app id that had a bot before (byte5ai/omadia#2043,
+   * re-created under an app id that had a bot before (byte5ai/idaria#2043,
    * rollout defect D10). `rejected` is that verdict; `unverified` means
    * nothing was learned (no stored secret, network, 5xx) and must not block.
    * Never throws for anything the probe itself runs into. See `botProbe.ts`
@@ -200,7 +200,7 @@ export interface TeamsProvisionerAccessor {
    * Chain step 4 — publish the app package into the tenant catalog.
    *
    * SINCE 0.6.0 this step needs a DELEGATED access token in
-   * `input.delegatedAccessToken` (byte5ai/omadia#924). Graph supports
+   * `input.delegatedAccessToken` (byte5ai/idaria#924). Graph supports
    * `POST /appCatalogs/teamsApps` for delegated permissions only, so the
    * app-only call this used to make is refused by the service regardless of
    * consent. The parameter shape is unchanged — the field is optional — but a
@@ -229,7 +229,7 @@ export interface TeamsProvisionerAccessor {
 
   /**
    * Begin the one-time admin sign-in that makes catalog publishing possible
-   * (since 0.6.0, byte5ai/omadia#924).
+   * (since 0.6.0, byte5ai/idaria#924).
    *
    * Provisions the tenant's publisher app on first use (idempotent, no secret,
    * one delegated scope) and starts an RFC 8628 device-code flow against it.
@@ -286,7 +286,7 @@ export interface TeamsProvisionerAccessor {
    * Removing the tenant grant needs `DelegatedPermissionGrant.ReadWrite.All`,
    * which this connector does not have and should not get for one upload; and
    * deleting the publisher app would reserve its `uniqueName` for 30 days and
-   * lock the tenant out of signing in again (byte5ai/omadia#916). The result
+   * lock the tenant out of signing in again (byte5ai/idaria#916). The result
    * therefore carries the portal URL where an admin can withdraw consent.
    */
   revokeDelegatedSignIn(input: {
@@ -306,7 +306,7 @@ export interface TeamsProvisionerAccessor {
   ): Promise<Idempotent<TeamAppInstallation>>;
 
   /**
-   * Reverse of {@link installToTeam} (since 0.4.0, byte5ai/omadia#900) —
+   * Reverse of {@link installToTeam} (since 0.4.0, byte5ai/idaria#900) —
    * remove the catalog app from one team, keyed by the same
    * (teamId, teamsAppId) pair. Idempotent: an app that is not installed
    * answers `{ outcome: 'already-absent' }` instead of throwing.
@@ -443,7 +443,7 @@ export interface TeamsProvisionerAccessor {
    * A deleted app is only SOFT-deleted: Entra parks it in the recycle bin and
    * reserves its `uniqueName` for 30 days. A cleanup that stops at the delete
    * therefore leaves the next provisioning run colliding with an object nobody
-   * can see — which is exactly how byte5ai/omadia#916 burned an agent slug for
+   * can see — which is exactly how byte5ai/idaria#916 burned an agent slug for
    * a month. This is the call that actually frees the name.
    *
    * TAKES THE DIRECTORY OBJECT ID, not the `appId` every other rollback step
@@ -571,7 +571,7 @@ export function createTeamsProvisioner(
     secrets: options.secrets,
   });
 
-  // Delegated publish plumbing (byte5ai/omadia#924). The publisher app is
+  // Delegated publish plumbing (byte5ai/idaria#924). The publisher app is
   // resolved LAZILY, on the first sign-in — activation stays side-effect free,
   // so an install that never publishes a Teams app never registers one.
   const publisherApps = new PublisherAppClient({
@@ -733,7 +733,7 @@ export {
   // 0.8.2 — the install carried (or failed to resolve) an RSC consent set
   // Graph refused. Distinct from a wrong id and from a plain 403.
   RscPermissionsMismatchError,
-  // Delegated catalog-publish taxonomy (byte5ai/omadia#924).
+  // Delegated catalog-publish taxonomy (byte5ai/idaria#924).
   DelegatedSignInRequiredError,
   DelegatedConsentRequiredError,
   DelegatedTokenExpiredError,
@@ -757,7 +757,7 @@ export type { ProbeBotInput, ProbeBotResult } from './botProbe.js';
 // 0.9.1 — the parsed Graph/ARM error envelope on `ProvisioningRequestError`.
 export type { ProvisioningGraphError } from './errors.js';
 
-// Delegated catalog publishing (byte5ai/omadia#924). The DelegatedAuthClient
+// Delegated catalog publishing (byte5ai/idaria#924). The DelegatedAuthClient
 // and PublisherAppClient classes stay internal — the accessor is the surface.
 export {
   APP_CATALOG_DELEGATED_SCOPE,

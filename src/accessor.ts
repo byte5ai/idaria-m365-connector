@@ -16,7 +16,7 @@ export interface SlotCacheAccessor {
 }
 
 /**
- * Service surface published by `@omadia/integration-microsoft365`
+ * Service surface published by `@idaria/integration-microsoft365`
  * under the ServiceRegistry key `microsoft365.graph`.
  *
  * NOTE: this is one of TWO services the plugin publishes — the per-agent

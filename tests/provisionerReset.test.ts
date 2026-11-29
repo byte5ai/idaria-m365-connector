@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 
-import type { SecretsAccessor } from '@omadia/plugin-api';
+import type { SecretsAccessor } from '@idaria/plugin-api';
 
 import {
   APP_REGISTRATION_SCOPE,
@@ -34,7 +34,7 @@ import { ProvisioningHttp } from '../src/teamsProvisioner/http.js';
 //     404s exactly like an entry that was genuinely purged. Reporting that as
 //     "already absent" would tell an operator the uniqueName is free while its
 //     30-day reservation still stands — the confusion that cost a slug a month
-//     in byte5ai/omadia#916. The guard is tested here explicitly;
+//     in byte5ai/idaria#916. The guard is tested here explicitly;
 //
 //   * the catalog removal is DELEGATED, because Graph documents application
 //     permissions for that verb as "Not supported." — same as the upload.
@@ -258,7 +258,7 @@ describe('AppRegistrationClient.purgeDeletedAppRegistration', () => {
     // THE TRAP. Passing the appId 404s exactly like a purged entry. Reporting
     // 'already-absent' would claim the uniqueName is free while its 30-day
     // reservation still stands, and the next provisioning run would collide
-    // with an object nobody can see — byte5ai/omadia#916, again.
+    // with an object nobody can see — byte5ai/idaria#916, again.
     const { client } = appHarness([
       route(`${DELETED_ITEMS}/${APP_ID}`, {
         status: 404,
@@ -271,7 +271,7 @@ describe('AppRegistrationClient.purgeDeletedAppRegistration', () => {
             {
               id: OBJECT_ID,
               appId: APP_ID,
-              uniqueName: 'omadia-agent-falcon',
+              uniqueName: 'idaria-agent-falcon',
               displayName: 'falcon',
             },
           ],

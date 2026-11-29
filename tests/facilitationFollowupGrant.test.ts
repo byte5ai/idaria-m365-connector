@@ -9,7 +9,7 @@ import type {
   GrantVerificationOutcome,
   GrantVerificationRequest,
   GrantVerificationService,
-} from '@omadia/plugin-api';
+} from '@idaria/plugin-api';
 
 import {
   GRANT_VERIFICATION_SERVICE_NAME,
@@ -17,7 +17,7 @@ import {
   createFacilitationFollowupService,
 } from '../src/facilitationFollowup/index.js';
 
-// The kernel-issued grant (byte5ai/omadia#2078) against a FAKE kernel service
+// The kernel-issued grant (byte5ai/idaria#2078) against a FAKE kernel service
 // and a fake Graph. The fake kernel follows the order and the wording of
 // `createGrantVerificationService` in the kernel (middleware/src/execution/
 // grantService.ts): revoked, scope ended, expired, kill switch, operation not

@@ -1,9 +1,9 @@
 /**
- * Install step of `teamsProvisioner@1` (epic byte5ai/omadia#860, capability
- * issue byte5ai/omadia-m365-connector#3): install a catalog Teams app into ONE
+ * Install step of `teamsProvisioner@1` (epic byte5ai/idaria#860, capability
+ * issue byte5ai/idaria-m365-connector#3): install a catalog Teams app into ONE
  * team — the last link of the "1 agent = 1 Entra app + 1 Azure bot + 1 Teams
  * app package" chain — and, since 0.4.0, take it back out again
- * ({@link TeamInstallClient.uninstallFromTeam}, byte5ai/omadia#900).
+ * ({@link TeamInstallClient.uninstallFromTeam}, byte5ai/idaria#900).
  *
  * SINCE 0.7.0, ALSO INTO A CHAT ({@link ChatInstallClient}). A team was never
  * the only place an agent belongs: the common case is a group chat, which had
@@ -58,7 +58,7 @@
  * collapse into the single idempotent `'already-absent'` outcome. That
  * literal deviates from the `'already-deleted'` of the app-registration /
  * bot rollbacks on purpose: nothing is destroyed here, an app that was never
- * in the team is simply absent (byte5ai/omadia#900 names the signal).
+ * in the team is simply absent (byte5ai/idaria#900 names the signal).
  *
  * All HTTP goes through the shared {@link ProvisioningHttp} choke point (one
  * token cache, Retry-After-honouring 429 backoff → `ProvisioningThrottledError`
@@ -202,7 +202,7 @@ export interface TeamInstallClientOptions {
 /**
  * Install catalog Teams apps into teams. One step client per provisioner;
  * ordering across chain steps stays middleware-side (agent factory,
- * byte5ai/omadia#863-865).
+ * byte5ai/idaria#863-865).
  */
 export class TeamInstallClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
@@ -272,11 +272,11 @@ export class TeamInstallClient {
 
   /**
    * Remove a catalog app from ONE team — the reverse of
-   * {@link installToTeam} (byte5ai/omadia#900).
+   * {@link installToTeam} (byte5ai/idaria#900).
    *
    * Graph deletes an installation by its INSTALLATION id, which the caller
    * generally does not hold (the install result's `installationId` is
-   * optional, and an app installed outside omadia has none on our side), so
+   * optional, and an app installed outside idaria has none on our side), so
    * this is a two-step:
    *
    *   1. `GET /teams/{teamId}/installedApps?$expand=teamsApp&$filter=teamsApp/id eq '…'`
@@ -405,7 +405,7 @@ export interface InstallToChatRequest extends InstallToChatInput {
  * endpoints that have already been shown to word the same condition
  * differently, and Entra set the precedent that a duplicate can arrive
  * Bad-Request-shaped: a taken `uniqueName` on `POST /applications` answers
- * **400** rather than 409 (byte5ai/omadia#916). A re-run of a provisioning
+ * **400** rather than 409 (byte5ai/idaria#916). A re-run of a provisioning
  * chain hard-failing on an app that is simply already there is the expensive
  * mistake here, so the 400 shapes fold onto the same idempotent path.
  *
@@ -499,7 +499,7 @@ export class ChatInstallClient {
    * (`teamsAppId` = `CatalogTeamsApp.teamsAppId`) into the chat.
    *
    * APPLICATION PERMISSIONS WORK HERE. Unlike the catalog upload
-   * (`POST /appCatalogs/teamsApps`, delegated-only since byte5ai/omadia#924),
+   * (`POST /appCatalogs/teamsApps`, delegated-only since byte5ai/idaria#924),
    * this verb supports app-only tokens — {@link CHAT_INSTALL_SCOPE} is an
    * application app role. No device-code sign-in, no protected-API request
    * form to Microsoft.

@@ -1,6 +1,6 @@
 /**
- * Facilitation follow-up service (`facilitation.followup`, byte5ai/omadia#2043).
- * Contract types live in `@omadia/plugin-api`; this is the Microsoft 365
+ * Facilitation follow-up service (`facilitation.followup`, byte5ai/idaria#2043).
+ * Contract types live in `@idaria/plugin-api`; this is the Microsoft 365
  * provider.
  */
 

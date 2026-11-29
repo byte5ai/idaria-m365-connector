@@ -1,6 +1,6 @@
 /**
  * Directory-object lifecycle helpers for `teamsProvisioner@1` — the two Entra
- * realities the app-registration step has to live with (byte5ai/omadia#916):
+ * realities the app-registration step has to live with (byte5ai/idaria#916):
  *
  * 1. **Eventual consistency.** `POST /applications` answers 201 and the very
  *    next write against that object can answer 404 `Request_ResourceNotFound`
@@ -332,7 +332,7 @@ export type PurgeDeletedApplicationOutcome = 'purged' | 'already-absent';
  * A deleted Entra app keeps its name reserved for
  * {@link DELETED_ITEM_RETENTION_DAYS} days while sitting invisibly in the
  * recycle bin, which is how one transient failure burned an agent slug for a
- * month in byte5ai/omadia#916: the rollback deleted, the retry collided with
+ * month in byte5ai/idaria#916: the rollback deleted, the retry collided with
  * its own corpse, and nothing in `GET /applications` explained why. A reset
  * that deletes without purging therefore makes the situation WORSE than
  * leaving the app alone. This is the call that frees the name.
