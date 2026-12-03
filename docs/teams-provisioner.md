@@ -455,14 +455,19 @@ older caller sees a plain array:
 
 | Mark | On | Meaning |
 |---|---|---|
-| `truncated` | both | `true` when the listing stopped before Graph's last page: 20 pages for teams, 200 pages or 60 seconds for chats, or a next link that repeats |
+| `truncated` | both | `true` when the listing stopped before Graph's last page: 20 pages for teams, 400 pages or four minutes for chats (200 pages or 60 seconds before 0.13.1), or a next link that repeats |
 | `withoutMemberNames` | `listChats` | number of chats with neither a topic nor member names |
 
 `listChats` reads `GET /me/chats?$top=50` without `$expand`. Chats without a
 topic get `memberNames` from `GET /chats/{id}/members` (delegated
 `Chat.ReadBasic`, per Microsoft's reference for that call; not run against a
-tenant): at most 100 per listing, group chats first. A lookup that answers 404
-is skipped; any other refusal ends the lookups and the listing still returns.
+tenant). Since 0.13.1 every untitled chat is looked up, twenty per
+`POST /$batch`, three batches at a time, group chats first, within the
+listing's four-minute budget (until 0.13.0: at most 100 per listing, one
+request each). A batched request answering 429, 503 or 504 is asked again
+after its `Retry-After` (at most 30 s, three attempts); 404 skips that chat;
+401 or 403, or a failed batch request, ends the lookups and the listing still
+returns. Only `displayName` is read: no e-mail addresses, no message previews.
 
 Anything else propagates verbatim (matching `GraphOboClient`). ⚠️ Name
 collision by design: `graphObo.ts` already exports `ConsentRequiredError`

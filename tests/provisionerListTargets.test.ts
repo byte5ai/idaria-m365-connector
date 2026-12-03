@@ -121,6 +121,7 @@ function harnessWith(
       http,
       log: (msg) => logs.push(msg),
       adminConsentUrlFor: () => 'https://consent.example/admin',
+      sleep: async () => {},
       ...(now !== undefined ? { now } : {}),
     }),
     logs,
@@ -135,20 +136,31 @@ function harnessWith(
 function pagedGraph(opts: {
   collection: string;
   pageOf: (page: number) => { value: unknown[]; more: boolean };
-  members?: (chatId: string) => ResponseSpec;
-}): { fetchImpl: typeof fetch; urls: string[] } {
+  members?: (chatId: string) => BatchedSpec;
+  /** Answer of the `$batch` request itself; default: the batched answers. */
+  batch?: () => ResponseSpec | undefined;
+}): { fetchImpl: typeof fetch; urls: string[]; lookups: string[] } {
   const urls: string[] = [];
-  const fetchImpl = (async (input: Parameters<typeof fetch>[0]) => {
+  const lookups: string[] = [];
+  const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const url = String(input);
     if (url.includes('login.microsoftonline.com')) {
       return makeResponse({ status: 200, body: { access_token: 'app-only-tok', expires_in: 3600 } });
     }
     urls.push(url);
-    const memberMatch = /\/chats\/([^/]+)\/members$/.exec(url);
-    if (memberMatch?.[1] !== undefined) {
-      return makeResponse(
-        opts.members?.(decodeURIComponent(memberMatch[1])) ?? { status: 200, body: { value: [] } },
-      );
+    if (url.endsWith('/$batch')) {
+      const own = opts.batch?.();
+      if (own !== undefined) return makeResponse(own);
+      const { requests } = JSON.parse(String(init?.body)) as {
+        requests: { id: string; url: string }[];
+      };
+      const responses = requests.map((request) => {
+        lookups.push(request.url);
+        const chatId = decodeURIComponent(/^\/chats\/([^/]+)\/members$/.exec(request.url)?.[1] ?? '');
+        const spec = opts.members?.(chatId) ?? { status: 200, body: { value: [] } };
+        return { id: request.id, ...spec };
+      });
+      return makeResponse({ status: 200, body: { responses } });
     }
     const page = Number(/skiptoken=(\d+)/.exec(url)?.[1] ?? '0');
     const { value, more } = opts.pageOf(page);
@@ -162,7 +174,12 @@ function pagedGraph(opts: {
       },
     });
   }) as typeof fetch;
-  return { fetchImpl, urls };
+  return { fetchImpl, urls, lookups };
+}
+
+/** One answer inside a `$batch` response. */
+interface BatchedSpec extends ResponseSpec {
+  headers?: Record<string, string>;
 }
 
 const titledChat = (n: number): unknown => ({
@@ -338,19 +355,31 @@ describe('InstallTargetsClient.listChats', () => {
           ],
         },
       }),
-      route('/members', {
+      route('/$batch', {
         status: 200,
-        body: { value: [{ displayName: 'Grace Hopper' }, { displayName: ' ' }] },
+        body: {
+          responses: [
+            {
+              id: '0',
+              status: 200,
+              body: { value: [{ displayName: 'Grace Hopper' }, { displayName: ' ' }] },
+            },
+          ],
+        },
       }),
     ]);
     const chats = await client.listChats({ tokens: tokens() });
     const [chat] = chats;
     assert.equal(chats.withoutMemberNames, 0);
     const lookup = calls[1];
-    assert.equal(
-      lookup?.url,
-      'https://graph.microsoft.com/v1.0/chats/19%3Asolo%40unq.gbl.spaces/members',
-    );
+    // 0.13.1: member lookups go out as a JSON batch, twenty chats per request.
+    assert.equal(lookup?.url, 'https://graph.microsoft.com/v1.0/$batch');
+    assert.equal(lookup?.init?.method, 'POST');
+    assert.deepEqual(JSON.parse(String(lookup?.init?.body)), {
+      requests: [
+        { id: '0', method: 'GET', url: '/chats/19%3Asolo%40unq.gbl.spaces/members' },
+      ],
+    });
     assert.equal(
       (lookup?.init?.headers as Record<string, string> | undefined)?.['Authorization'],
       'Bearer delegated-access-token',
@@ -555,11 +584,11 @@ describe('InstallTargetsClient.listChats: paging to the end, honestly (0.9.1)', 
     const { client, logs } = harnessWith(fetchImpl);
 
     const chats = await client.listChats({ tokens: tokens() });
-    assert.equal(urls.length, 200);
-    assert.equal(chats.length, 200);
+    assert.equal(urls.length, 400);
+    assert.equal(chats.length, 400);
     assert.equal(chats.truncated, true);
     assert.equal(logs.length, 1);
-    assert.match(logs[0] ?? '', /chats\.list: stopped by 200 pages .* the list is truncated/);
+    assert.match(logs[0] ?? '', /chats\.list: stopped by 400 pages .* the list is truncated/);
   });
 
   it('stops at the time budget and says so on the result', async () => {
@@ -567,14 +596,14 @@ describe('InstallTargetsClient.listChats: paging to the end, honestly (0.9.1)', 
     const { fetchImpl, urls } = pagedGraph({
       collection: 'me/chats',
       pageOf: (page) => {
-        clock += 25_000;
+        clock += 100_000;
         return { value: [titledChat(page)], more: true };
       },
     });
     const { client, logs } = harnessWith(fetchImpl, () => clock);
 
     const chats = await client.listChats({ tokens: tokens() });
-    // 25 s per page against a 60 s budget: pages at 0, 25 and 50 s, not at 75 s.
+    // 100 s per page against a 240 s budget: pages at 0, 100 and 200 s, not at 300 s.
     assert.equal(urls.length, 3);
     assert.equal(chats.truncated, true);
     assert.match(logs[0] ?? '', /stopped by its time budget/);
@@ -612,24 +641,27 @@ describe('InstallTargetsClient.listChats: paging to the end, honestly (0.9.1)', 
   });
 });
 
-describe('InstallTargetsClient.listChats: member names only where there is no topic (0.9.1)', () => {
+
+// 0.13.1 — idaria.byte5.net: ~4,560 chats, 815 of them without a name in the
+// picker, because only 100 untitled chats were looked up, one request each.
+describe('InstallTargetsClient.listChats: member names for every untitled chat (0.13.1)', () => {
   const untitled = (n: number, chatType: string): unknown => ({
     id: `19:${chatType}-${String(n)}@thread.v2`,
     topic: null,
     chatType,
   });
-  const named = (chatId: string): ResponseSpec => ({
+  const named = (chatId: string): BatchedSpec => ({
     status: 200,
     body: { value: [{ displayName: `Member of ${chatId}` }] },
   });
 
-  it('looks up at most 100 untitled chats, group chats first, and counts the rest', async () => {
+  it('names all 915 untitled chats, twenty per batch, never a titled one', async () => {
     const value = [
-      ...Array.from({ length: 90 }, (_, i) => untitled(i, 'oneOnOne')),
+      ...Array.from({ length: 815 }, (_, i) => untitled(i, 'oneOnOne')),
       titledChat(1),
-      ...Array.from({ length: 40 }, (_, i) => untitled(i, 'group')),
+      ...Array.from({ length: 100 }, (_, i) => untitled(i, 'group')),
     ];
-    const { fetchImpl, urls } = pagedGraph({
+    const { fetchImpl, urls, lookups } = pagedGraph({
       collection: 'me/chats',
       pageOf: () => ({ value, more: false }),
       members: named,
@@ -637,22 +669,75 @@ describe('InstallTargetsClient.listChats: member names only where there is no to
     const { client, logs } = harnessWith(fetchImpl);
 
     const chats = await client.listChats({ tokens: tokens() });
-    const lookups = urls.filter((url) => url.endsWith('/members'));
-    assert.equal(lookups.length, 100);
+    assert.equal(lookups.length, 915);
+    assert.equal(urls.filter((url) => url.endsWith('/$batch')).length, Math.ceil(915 / 20));
     assert.ok(!lookups.some((url) => url.includes('chat-1')), 'a titled chat is never looked up');
+    // Group chats are asked for first.
+    assert.match(lookups[0] ?? '', /group-0/);
 
-    const withNames = chats.filter((chat) => chat.memberNames !== undefined);
-    assert.equal(withNames.filter((chat) => chat.chatType === 'group').length, 40);
-    assert.equal(withNames.filter((chat) => chat.chatType === 'oneOnOne').length, 60);
-    assert.deepEqual(chats.find((chat) => chat.id === '19:group-0@thread.v2')?.memberNames, [
-      'Member of 19:group-0@thread.v2',
+    assert.equal(chats.length, 916);
+    assert.equal(chats.withoutMemberNames, 0);
+    assert.equal(chats.truncated, false);
+    assert.deepEqual(chats.find((chat) => chat.id === '19:oneOnOne-814@thread.v2')?.memberNames, [
+      'Member of 19:oneOnOne-814@thread.v2',
     ]);
     // Order of the listing is Graph's, whatever the lookup order was.
     assert.equal(chats[0]?.id, '19:oneOnOne-0@thread.v2');
-    assert.equal(chats.length, 131);
-    assert.equal(chats.withoutMemberNames, 30);
-    assert.equal(chats.truncated, false);
-    assert.match(logs.join('\n'), /30 of 131 chats have neither a topic nor member names/);
+    assert.deepEqual(logs, []);
+  });
+
+  it('asks a throttled chat again after its Retry-After', async () => {
+    const asked = new Map<string, number>();
+    const { fetchImpl, lookups } = pagedGraph({
+      collection: 'me/chats',
+      pageOf: () => ({ value: [untitled(0, 'group'), untitled(1, 'group')], more: false }),
+      members: (chatId) => {
+        const n = (asked.get(chatId) ?? 0) + 1;
+        asked.set(chatId, n);
+        return chatId.includes('group-0') && n === 1
+          ? { status: 429, headers: { 'Retry-After': '7' }, body: { error: { code: 'TooManyRequests' } } }
+          : named(chatId);
+      },
+    });
+    const waits: number[] = [];
+    const logs: string[] = [];
+    const http = new ProvisioningHttp({
+      graphCredential: { tenantId: 'tenant-1', clientId: 'app-graph', clientSecret: 's' },
+      fetchImpl,
+      log: () => {},
+      sleep: async () => {},
+      max429Retries: 0,
+    });
+    const client = new InstallTargetsClient({
+      http,
+      log: (msg) => logs.push(msg),
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+
+    const chats = await client.listChats({ tokens: tokens() });
+    assert.equal(lookups.length, 3);
+    assert.deepEqual(waits, [7000]);
+    assert.equal(chats.withoutMemberNames, 0);
+    assert.deepEqual(chats[0]?.memberNames, ['Member of 19:group-0@thread.v2']);
+    assert.match(logs.join('\n'), /1 lookups throttled, asking again in 7000ms/);
+  });
+
+  it('gives up on a chat that stays throttled, not on the others', async () => {
+    const { fetchImpl, lookups } = pagedGraph({
+      collection: 'me/chats',
+      pageOf: () => ({ value: [untitled(0, 'group'), untitled(1, 'group')], more: false }),
+      members: (chatId) =>
+        chatId.includes('group-0') ? { status: 503, body: {} } : named(chatId),
+    });
+    const chats = await harnessWith(fetchImpl).client.listChats({ tokens: tokens() });
+
+    // Three attempts for the throttled chat, one for the other.
+    assert.equal(lookups.length, 4);
+    assert.equal(chats[0]?.memberNames, undefined);
+    assert.deepEqual(chats[1]?.memberNames, ['Member of 19:group-1@thread.v2']);
+    assert.equal(chats.withoutMemberNames, 1);
   });
 
   it('a chat whose members answer 404 loses its names, not the listing', async () => {
@@ -668,15 +753,36 @@ describe('InstallTargetsClient.listChats: member names only where there is no to
     assert.equal(chats.withoutMemberNames, 1);
   });
 
-  for (const status of [401, 403, 429, 500]) {
-    it(`stops looking up after a ${String(status)} and still returns every chat`, async () => {
+  for (const status of [401, 403]) {
+    it(`stops looking up after a batched ${String(status)} and still returns every chat`, async () => {
       const { fetchImpl, urls } = pagedGraph({
         collection: 'me/chats',
         pageOf: () => ({
-          value: Array.from({ length: 12 }, (_, i) => untitled(i, 'group')),
+          value: Array.from({ length: 100 }, (_, i) => untitled(i, 'group')),
           more: false,
         }),
-        members: () => ({
+        members: () => ({ status, body: { error: { code: 'Refused' } } }),
+      });
+      const { client, logs } = harnessWith(fetchImpl);
+
+      const chats = await client.listChats({ tokens: tokens() });
+      assert.equal(chats.length, 100);
+      assert.equal(chats.withoutMemberNames, 100);
+      // One round of three batches went out; the refusal would repeat.
+      assert.equal(urls.filter((url) => url.endsWith('/$batch')).length, 3);
+      assert.match(logs.join('\n'), /stopped looking up members/);
+    });
+  }
+
+  for (const status of [401, 403, 429, 500]) {
+    it(`stops looking up after the batch itself answers ${String(status)}`, async () => {
+      const { fetchImpl, urls } = pagedGraph({
+        collection: 'me/chats',
+        pageOf: () => ({
+          value: Array.from({ length: 100 }, (_, i) => untitled(i, 'group')),
+          more: false,
+        }),
+        batch: () => ({
           status,
           body: { error: { code: 'Refused', message: 'Bearer abcdefgh12345678 was refused' } },
         }),
@@ -684,10 +790,9 @@ describe('InstallTargetsClient.listChats: member names only where there is no to
       const { client, logs } = harnessWith(fetchImpl);
 
       const chats = await client.listChats({ tokens: tokens() });
-      assert.equal(chats.length, 12);
-      assert.equal(chats.withoutMemberNames, 12);
-      // One batch of five went out; the refusal would repeat, so no second one.
-      assert.equal(urls.filter((url) => url.endsWith('/members')).length, 5);
+      assert.equal(chats.length, 100);
+      assert.equal(chats.withoutMemberNames, 100);
+      assert.equal(urls.filter((url) => url.endsWith('/$batch')).length, 3);
       assert.match(logs.join('\n'), /stopped looking up members/);
       assert.ok(!logs.join('\n').includes('abcdefgh12345678'), 'a token reached a log line');
       assert.ok(!logs.join('\n').includes('delegated-access-token'));
@@ -699,7 +804,7 @@ describe('InstallTargetsClient.listChats: member names only where there is no to
     const { fetchImpl, urls } = pagedGraph({
       collection: 'me/chats',
       pageOf: () => {
-        clock += 61_000;
+        clock += 241_000;
         return { value: [untitled(0, 'group')], more: false };
       },
       members: named,
@@ -710,6 +815,18 @@ describe('InstallTargetsClient.listChats: member names only where there is no to
     assert.equal(chats.withoutMemberNames, 1);
     // The listing itself reached Graph's last page.
     assert.equal(chats.truncated, false);
+  });
+
+  it('lists a chat that Graph returns on two pages once', async () => {
+    const { fetchImpl } = pagedGraph({
+      collection: 'me/chats',
+      pageOf: (page) => ({ value: [titledChat(1), titledChat(page + 2)], more: page === 0 }),
+    });
+    const chats = await harnessWith(fetchImpl).client.listChats({ tokens: tokens() });
+    assert.deepEqual(
+      chats.map((chat) => chat.id),
+      ['19:chat-1@thread.v2', '19:chat-2@thread.v2', '19:chat-3@thread.v2'],
+    );
   });
 });
 

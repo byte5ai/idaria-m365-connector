@@ -427,10 +427,11 @@ export interface TeamsProvisionerAccessor {
    * it. A stale token throws `DelegatedTokenExpiredError` — renew via
    * {@link refreshDelegatedToken}, persist, retry.
    *
-   * Since 0.9.1: paged to the end (bounded at 200 pages and 60 seconds), and
-   * the array carries two non-enumerable marks, `truncated` (a bound stopped
-   * it) and `withoutMemberNames` (untitled chats left unnamed). Member names
-   * come only with chats that have no topic.
+   * Since 0.9.1: paged to the end (bounded since 0.13.1 at 400 pages and four
+   * minutes), and the array carries two non-enumerable marks, `truncated` (a
+   * bound stopped it) and `withoutMemberNames` (untitled chats left unnamed).
+   * Member names come only with chats that have no topic; since 0.13.1 every
+   * such chat is looked up, twenty per Graph `$batch`.
    *
    * FEATURE-DETECT it, as above.
    */

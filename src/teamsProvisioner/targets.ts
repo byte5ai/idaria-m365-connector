@@ -76,6 +76,7 @@ import {
   isAccessTokenStale,
   type DelegatedTokenSet,
 } from './delegatedAuth.js';
+import { lookUpMemberNames, parseMemberNames } from './chatMemberNames.js';
 import { GRAPH_BASE } from './directory.js';
 import {
   ConsentMissingError,
@@ -85,7 +86,6 @@ import {
   ProvisioningRequestError,
 } from './errors.js';
 import type { ProvisioningHttp } from './http.js';
-import { redactUnknown } from './redact.js';
 
 /**
  * Graph APPLICATION permission the team listing needs — the same role
@@ -106,16 +106,21 @@ const CHAT_MEMBERS_STEP = 'chats.members.list';
  * Teams page at 100, so 20 pages is 2,000 teams. Chats page at 50 at most and
  * Graph often returns fewer: at the 0.9.0 rollout 20 pages held 725 chats and
  * the list stopped there, short and unmarked (byte5ai/idaria#2043, rollout
- * defect D8). 200 pages is up to 10,000 chats.
+ * defect D8). 400 pages is up to 20,000 chats.
  */
 const MAX_TEAM_PAGES = 20;
-const MAX_CHAT_PAGES = 200;
-/** Wall-clock bound of one chat listing, paging and member lookups together. */
-const CHAT_LIST_TIME_BUDGET_MS = 60_000;
-/** Most chats without a topic whose members are looked up in one listing. */
-const MAX_MEMBER_LOOKUPS = 100;
-const MEMBER_LOOKUP_CONCURRENCY = 5;
-/** Which untitled chats get their names first when the lookups run out. */
+const MAX_CHAT_PAGES = 400;
+/**
+ * Wall-clock bound of one chat listing, paging and member lookups together.
+ * 60 s until 0.13.0, which cut idaria.byte5.net's ~4,560 chats short. The
+ * kernel enumerates in the background behind a bounded wait and keeps the
+ * result for 15 minutes, so a longer listing delays no request. Four
+ * minutes, not more: the kernel refreshes a delegated token that has less
+ * than five minutes left before it calls, and the token must outlive the
+ * listing (it is checked once, up front, with 60 s of slack).
+ */
+const CHAT_LIST_TIME_BUDGET_MS = 4 * 60_000;
+/** Which untitled chats get their names first when the time runs out. */
 const MEMBER_LOOKUP_ORDER: readonly ChatSummaryType[] = ['group', 'oneOnOne', 'meeting'];
 
 /**
@@ -202,6 +207,8 @@ export interface InstallTargetsClientOptions {
   readonly log?: (msg: string) => void;
   /** Clock for the time budget of the chat listing. Tests inject one. */
   readonly now?: () => number;
+  /** Wait before asking throttled member lookups again. Tests inject one. */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 /** Enumerate the places an agent can be installed. One client per provisioner. */
@@ -210,10 +217,17 @@ export class InstallTargetsClient {
   private readonly adminConsentUrlFor?: (tokens: DelegatedTokenSet) => string;
   private readonly log: (msg: string) => void;
   private readonly now: () => number;
+  private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(opts: InstallTargetsClientOptions) {
     this.http = opts.http;
     this.now = opts.now ?? Date.now;
+    this.sleep =
+      opts.sleep ??
+      ((ms: number): Promise<void> =>
+        new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        }));
     if (opts.adminConsentUrlFor !== undefined) {
       this.adminConsentUrlFor = opts.adminConsentUrlFor;
     }
@@ -287,13 +301,14 @@ export class InstallTargetsClient {
    * understand cannot be routed to an install method — offering it would put a
    * dead option in the picker.
    *
-   * MEMBERS (changed in 0.9.1). Until 0.9.0 every page carried
+   * MEMBERS (changed in 0.9.1 and 0.13.1). Until 0.9.0 every page carried
    * `$expand=members`, for every chat. A picker needs member names only where
    * there is no topic to show, so the bulk listing no longer expands, and the
    * chats WITHOUT a topic get their names from `GET /chats/{id}/members`
-   * afterwards — at most {@link MAX_MEMBER_LOOKUPS} of them, group chats
-   * first. A chat with a topic carries no `memberNames` any more. A lookup
-   * that fails costs that chat its names, never the listing.
+   * afterwards — since 0.13.1 all of them, twenty per `POST /$batch`, group
+   * chats first, within the listing's time budget (see `chatMemberNames.ts`).
+   * A chat with a topic carries no `memberNames`. A lookup that fails costs
+   * that chat its names, never the listing.
    *
    * COMPLETENESS. The result says whether it is whole: `truncated` when the
    * page or time bound stopped it, `withoutMemberNames` for the untitled chats
@@ -354,8 +369,15 @@ export class InstallTargetsClient {
       },
     });
 
-    const listed = items.flatMap((item) => parseChat(item) ?? []);
-    const names = await this.lookUpMemberNames(listed, tokens, deadline);
+    const listed = uniqueById(items.flatMap((item) => parseChat(item) ?? []));
+    const names = await lookUpMemberNames(untitledInLookupOrder(listed), {
+      http: this.http,
+      tokens,
+      deadline,
+      now: this.now,
+      sleep: this.sleep,
+      log: this.log,
+    });
     const chats = listed.map((chat) => {
       const memberNames = names.get(chat.id);
       return memberNames === undefined ? chat : { ...chat, memberNames };
@@ -370,78 +392,6 @@ export class InstallTargetsClient {
       );
     }
     return markList(chats, { truncated, withoutMemberNames });
-  }
-
-  /**
-   * Member display names for the chats that have no topic, by chat id.
-   * Best-effort and bounded: {@link MAX_MEMBER_LOOKUPS} chats, the listing's
-   * deadline, and no further lookups once Graph refuses one for a reason that
-   * would repeat (throttling, an expired token, a missing consent). A single
-   * chat that answers 404 is skipped.
-   */
-  private async lookUpMemberNames(
-    chats: readonly ChatSummary[],
-    tokens: DelegatedTokenSet,
-    deadline: number,
-  ): Promise<ReadonlyMap<string, readonly string[]>> {
-    const untitled = chats.filter(
-      (chat) => chat.topic === null && chat.memberNames === undefined,
-    );
-    const queue = MEMBER_LOOKUP_ORDER.flatMap((type) =>
-      untitled.filter((chat) => chat.chatType === type),
-    ).slice(0, MAX_MEMBER_LOOKUPS);
-
-    const names = new Map<string, readonly string[]>();
-    for (let start = 0; start < queue.length; start += MEMBER_LOOKUP_CONCURRENCY) {
-      if (this.now() >= deadline) {
-        this.log(
-          `provisioner ${CHAT_MEMBERS_STEP}: time budget spent after ${String(start)} lookups`,
-        );
-        break;
-      }
-      const batch = queue.slice(start, start + MEMBER_LOOKUP_CONCURRENCY);
-      const results = await Promise.all(
-        batch.map((chat) => this.memberNamesOf(chat.id, tokens)),
-      );
-      results.forEach((result, index) => {
-        const chat = batch[index];
-        if (chat !== undefined && result.names !== undefined) {
-          names.set(chat.id, result.names);
-        }
-      });
-      const repeating = results.find((result) => result.stop !== undefined);
-      if (repeating?.stop !== undefined) {
-        this.log(
-          `provisioner ${CHAT_MEMBERS_STEP}: stopped looking up members — ${repeating.stop}`,
-        );
-        break;
-      }
-    }
-    return names;
-  }
-
-  /** `GET /chats/{id}/members` (delegated `Chat.ReadBasic`). Never throws. */
-  private async memberNamesOf(
-    chatId: string,
-    tokens: DelegatedTokenSet,
-  ): Promise<{ names?: readonly string[]; stop?: string }> {
-    try {
-      const response = await this.http.request({
-        resource: 'graph',
-        method: 'GET',
-        url: `${GRAPH_BASE}/chats/${encodeURIComponent(chatId)}/members`,
-        step: CHAT_MEMBERS_STEP,
-        // SECRET — forwarded, never cached, never logged by the http layer.
-        bearerToken: tokens.accessToken,
-        missingScopesOn403: [CHAT_READ_DELEGATED_SCOPE],
-      });
-      if (response.kind !== 'ok') return {};
-      const names = parseMemberNames(readPage(response.json).items);
-      return names === undefined ? {} : { names };
-    } catch (err) {
-      if (err instanceof ProvisioningRequestError && err.status === 404) return {};
-      return { stop: redactUnknown(err) };
-    }
   }
 
   /**
@@ -592,16 +542,23 @@ function parseChat(item: unknown): ChatSummary | undefined {
   };
 }
 
-/** A member collection → the display names, or `undefined` when there are none. */
-function parseMemberNames(value: unknown): readonly string[] | undefined {
-  if (!Array.isArray(value)) return undefined;
-  const names: string[] = [];
-  for (const member of value) {
-    if (member === null || typeof member !== 'object') continue;
-    const displayName = (member as Record<string, unknown>)['displayName'];
-    if (typeof displayName === 'string' && displayName.trim() !== '') {
-      names.push(displayName);
-    }
-  }
-  return names.length > 0 ? names : undefined;
+/** The ids of the chats without a topic, group chats first. */
+function untitledInLookupOrder(chats: readonly ChatSummary[]): readonly string[] {
+  const untitled = chats.filter((chat) => chat.topic === null);
+  return MEMBER_LOOKUP_ORDER.flatMap((type) =>
+    untitled.filter((chat) => chat.chatType === type).map((chat) => chat.id),
+  );
+}
+
+/**
+ * The first entry of every id. Graph's paging is not a snapshot: a chat that
+ * moves while the listing runs can come back on two pages.
+ */
+function uniqueById(chats: readonly ChatSummary[]): readonly ChatSummary[] {
+  const seen = new Set<string>();
+  return chats.filter((chat) => {
+    if (seen.has(chat.id)) return false;
+    seen.add(chat.id);
+    return true;
+  });
 }

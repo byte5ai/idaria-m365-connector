@@ -3,6 +3,30 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## 0.13.1
+
+Teams chat search for large tenants (the "Gespräch zuordnen" dialog of the
+agents canvas, byte5ai/idaria-admin#23). On idaria.byte5.net, with about 4,560
+chats, the list was cut short and 815 chats without a topic had no name.
+Verified against a fake Graph; not run against a tenant.
+
+### Fixed
+
+- **Every chat without a topic gets member names.** `listChats` looked up at
+  most 100 untitled chats, one `GET /chats/{id}/members` each. It now looks
+  up all of them through Graph JSON batching (`POST /$batch`, twenty requests
+  per batch, three batches at a time, group chats first). A batched request
+  answering 429, 503 or 504 is asked again after its own `Retry-After` (at
+  most 30 s, three attempts); 404 skips that chat; 401/403 or a failed batch
+  stops the lookups, and the listing still returns. Same scope as before
+  (`Chat.ReadBasic`), only `displayName` is read.
+- **The chat listing has room for large tenants.** The bounds rose from 200
+  pages and 60 seconds to 400 pages and four minutes (paging and lookups
+  together). The kernel enumerates chats in the background behind a bounded
+  wait and keeps the result for 15 minutes, so no request waits longer. Four
+  minutes stays inside the kernel's five-minute token refresh margin.
+- A chat that Graph returns on two pages of one listing is listed once.
+
 ## 0.13.0
 
 <!-- rebrand-keep:start -->
