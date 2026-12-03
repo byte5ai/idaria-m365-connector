@@ -154,10 +154,14 @@ with `422 zip.forbidden_extension` fails here and not after publishing.
 Changes per version: [`CHANGELOG.md`](./CHANGELOG.md).
 
 `@idaria/plugin-api` is a **peer dependency**, provided by the idaria host at
-runtime. For local typechecking, `tsconfig.json` maps it to
-`../odoo-bot/middleware/packages/plugin-api/dist` — check out `odoo-bot`
-alongside this repo, or adjust the `paths` entry to your local plugin-api
-type sources.
+runtime. It is on no npm registry, so `tsconfig.json` maps it to
+`../odoo-bot/middleware/packages/plugin-api/dist`. `odoo-bot` is the former name
+of the core repository; the sibling is a built checkout of
+[`byte5ai/idaria`](https://github.com/byte5ai/idaria). Create or update it with
+`node scripts/plugin-sdk-setup.mjs --link <parent directory of this checkout>`,
+run from a core checkout. The script keeps the SDK in `~/.idaria/plugin-sdk` and
+links it as `odoo-bot`. Never link it to a directory under `/tmp`: that is empty
+after a reboot.
 
 ## Manifest
 
