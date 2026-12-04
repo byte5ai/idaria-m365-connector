@@ -731,6 +731,11 @@ export {
   // each carry their own operator remedy.
   ChatNotFoundError,
   InstallTargetMismatchError,
+  // 0.13.2 — Graph still lists an installation whose DELETE answered 404:
+  // nothing was removed, the caller keeps its record. Likewise when the
+  // installation list could not be read to the end.
+  InstallationRemovalUnconfirmedError,
+  InstallationListIncompleteError,
   // 0.8.2 — the install carried (or failed to resolve) an RSC consent set
   // Graph refused. Distinct from a wrong id and from a plain 403.
   RscPermissionsMismatchError,

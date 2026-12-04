@@ -104,6 +104,9 @@ export {
   // team. Application-permission only, no delegated sign-in needed.
   ChatNotFoundError,
   InstallTargetMismatchError,
+  // 0.13.2 — a removal Graph did not carry out although it lists the app.
+  InstallationRemovalUnconfirmedError,
+  InstallationListIncompleteError,
   // 0.8.2 — Graph refused the RSC consent an install carried (or could not
   // carry). A tenant-side role grant, never a wrong target id.
   RscPermissionsMismatchError,

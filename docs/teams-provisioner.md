@@ -105,7 +105,22 @@ Result: `{ outcome: 'uninstalled' | 'already-absent', value: TeamAppInstallation
 **"Not installed" is success, never an exception** — the lookup missing, the
 lookup answering 404 (team gone) and the DELETE answering 404 (another
 remover won the race) all collapse into `'already-absent'`; only the first of
-those has no `installationId` to report. The literal deviates from the
+those has no `installationId` to report.
+
+**Since 0.13.2 `'already-absent'` is said only when Graph's list confirms it.**
+Against a tenant the filtered lookup returned nothing for an installed app, and
+a DELETE answered 404 for an installation the lookup had just returned; both
+times the app stayed in the team. So a filtered miss is followed by a read of
+the full list (all pages), and a 404 on the DELETE, after three seconds, by
+another lookup: while the installation is still listed, the DELETE is repeated,
+three attempts in all, followed by one last lookup. Still listed after that, the
+step throws `InstallationRemovalUnconfirmedError` (`installationId`,
+`attempts`): the removal is not confirmed, keep the record of the installation
+and try again later. A full list that cannot be read to the end (a later page
+answers 404, a next link leaves the collection, more than 20 pages) throws
+`InstallationListIncompleteError` (`reason`) instead of answering
+`already-absent`. The same
+holds for `uninstallFromChat`. The literal deviates from the
 `'already-deleted'` of the app-registration / bot rollbacks on purpose:
 nothing is destroyed here, an app that was never in the team is simply absent.
 
