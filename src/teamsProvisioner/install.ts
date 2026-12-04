@@ -69,6 +69,7 @@
  */
 
 import {
+  InstallationListIncompleteError,
   InstallationRemovalUnconfirmedError,
   ChatNotFoundError,
   InstallTargetMismatchError,
@@ -925,7 +926,7 @@ async function removeInstallation(
     if (installationId === undefined) {
       opts.log(
         lastSeen === undefined
-          ? `provisioner ${opts.removeStep}: app ${opts.teamsAppId} not installed in ${opts.subject} (lookup miss → already-absent; neither the filtered nor the full list has it)`
+          ? `provisioner ${opts.removeStep}: app ${opts.teamsAppId} not installed in ${opts.subject} (lookup miss → already-absent; the filtered and the full list do not have it, or the ${opts.scope.startsWith('Chat') ? 'chat' : 'team'} is gone)`
           : `provisioner ${opts.removeStep}: installation ${lastSeen} in ${opts.subject} already gone (404 → already-absent; the list confirms it)`,
       );
       return absent(lastSeen);
@@ -975,6 +976,11 @@ async function removeInstallation(
  *
  * A 404 on the collection (the team/chat is gone) answers `undefined` — the
  * same "nothing to remove" outcome, not an error.
+ *
+ * "Not installed" needs the WHOLE list. When it cannot be read to the end (a
+ * later page answers 404, a next link leaves the collection, or the page cap
+ * is reached with a next link pending) this throws
+ * {@link InstallationListIncompleteError} instead of answering `undefined`.
  */
 async function findInstallationId(
   http: Pick<ProvisioningHttp, 'request'>,
@@ -1007,24 +1013,52 @@ async function findInstallationId(
         `graph ${opts.step} unexpectedly answered ${String(response.status)} for ${opts.subject}`,
       );
     }
-    if (response.status === 404) return undefined;
+    if (response.status === 404) {
+      // The filtered query or the first page of the full list: the team or
+      // chat is gone. A later page: the list was only partly read.
+      if (request <= 1) return undefined;
+      throw new InstallationListIncompleteError(opts.step, opts.subject, `page ${String(request)} of the full list answered 404`);
+    }
     for (const entry of listEntries(response.json)) {
       const id = matchingInstallationId(entry, opts.teamsAppId);
       if (id !== undefined) return id;
     }
-    url =
-      request === 0
-        ? `${opts.collectionUrl}?$expand=teamsApp`
-        : nextLinkOf(response.json, opts.collectionUrl);
+    if (request === 0) {
+      url = `${opts.collectionUrl}?$expand=teamsApp`;
+      continue;
+    }
+    const next = nextLinkOf(response.json);
+    if (next !== undefined && !staysOnCollection(next, opts.collectionUrl)) {
+      throw new InstallationListIncompleteError(opts.step, opts.subject, 'a next link leaves the collection and was not followed');
+    }
+    url = next;
+  }
+  if (url !== undefined) {
+    throw new InstallationListIncompleteError(opts.step, opts.subject, `the full list has more than ${String(MAX_INSTALLATION_PAGES)} pages`);
   }
   return undefined;
 }
 
-/** `@odata.nextLink` of a list page, only when it stays on the same collection. */
-function nextLinkOf(json: unknown, collectionUrl: string): string | undefined {
+/** `@odata.nextLink` of a list page, if any. */
+function nextLinkOf(json: unknown): string | undefined {
   if (!json || typeof json !== 'object') return undefined;
   const link = (json as Record<string, unknown>)['@odata.nextLink'];
-  return typeof link === 'string' && link.startsWith(collectionUrl) ? link : undefined;
+  return typeof link === 'string' ? link : undefined;
+}
+
+/**
+ * Whether a next link stays on the same collection: same origin and the same
+ * path once percent-decoding is undone (Graph may hand back `19:…@thread.v2`
+ * where the request said `19%3A…%40thread.v2`).
+ */
+function staysOnCollection(link: string, collectionUrl: string): boolean {
+  try {
+    const next = new URL(link);
+    const own = new URL(collectionUrl);
+    return next.origin === own.origin && decodeURIComponent(next.pathname) === decodeURIComponent(own.pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -899,9 +899,29 @@ describe('ChatInstallClient.uninstallFromChat', () => {
     ]);
     await assert.rejects(
       stuck.client.uninstallFromChat({ chatId: CHAT_ID, teamsAppId: TEAMS_APP_ID }),
-      /still listed .* was not removed/,
+      /still listed .* removal is not confirmed/,
     );
     assert.equal(deleteCalls(stuck.calls).length, 3);
+  });
+
+  it('follows a next link that names the chat id decoded (19:…@thread.v2)', async () => {
+    const { client, calls } = harness([
+      route('$skiptoken=p2', { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${CHAT_PATH}?$expand=teamsApp`, {
+        status: 200,
+        body: {
+          value: [],
+          '@odata.nextLink': `https://graph.microsoft.com/v1.0/chats/${CHAT_ID}/installedApps?$skiptoken=p2`,
+        },
+      }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 204 }),
+    ]);
+
+    const result = await client.uninstallFromChat({ chatId: CHAT_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(calls.filter((c) => c.url.includes('$skiptoken=p2')).length, 1);
   });
 
   it('treats a 404 on the lookup (chat gone) as already-absent, NOT ChatNotFoundError', async () => {

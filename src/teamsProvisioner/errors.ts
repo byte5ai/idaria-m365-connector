@@ -847,8 +847,8 @@ export function isTransientProvisioningFailure(err: unknown): boolean {
 
 /**
  * Graph lists the installation and still answers 404 to its DELETE, after
- * every attempt. The app is NOT removed: a caller must keep its record of
- * the installation and may try again later.
+ * every attempt. The removal is NOT confirmed: a caller must keep its record
+ * of the installation and may try again later.
  */
 export class InstallationRemovalUnconfirmedError extends Error {
   constructor(
@@ -858,9 +858,26 @@ export class InstallationRemovalUnconfirmedError extends Error {
     readonly attempts: number,
   ) {
     super(
-      `graph ${step}: the installation ${installationId} is still listed for ${subject} but its DELETE answered 404 after ${String(attempts)} attempts; it was not removed`,
+      `graph ${step}: the installation ${installationId} is still listed for ${subject} but its DELETE answered 404 after ${String(attempts)} attempts; the removal is not confirmed, keep the record and try again later`,
     );
     this.name = 'InstallationRemovalUnconfirmedError';
   }
 }
 
+/**
+ * The installation list of a team or chat could not be read to the end, so
+ * "not installed" cannot be said. Nothing was removed; a caller keeps its
+ * record of the installation and may try again later.
+ */
+export class InstallationListIncompleteError extends Error {
+  constructor(
+    readonly step: string,
+    readonly subject: string,
+    readonly reason: string,
+  ) {
+    super(
+      `graph ${step}: the installation list of ${subject} could not be read to the end (${reason}); whether the app is installed is not known, nothing was removed`,
+    );
+    this.name = 'InstallationListIncompleteError';
+  }
+}

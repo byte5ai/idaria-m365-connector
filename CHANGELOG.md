@@ -15,11 +15,14 @@ team afterwards and the caller's record of it gone:
 
 `uninstallFromTeam` and `uninstallFromChat` now say `already-absent` only when
 Graph's list confirms it. A filtered miss is followed by a read of the full list
-(all pages); a 404 on the `DELETE` is followed by another lookup, and while the
-installation is still listed the `DELETE` is repeated after three seconds, up to
-three attempts. If it is still listed then, the step throws
-`InstallationRemovalUnconfirmedError` instead of reporting a removal that did not
-happen, so the caller keeps its record and can try again. No new permission, no
+(all pages); a 404 on the `DELETE` is followed,
+after three seconds, by another lookup; while the installation is still listed
+the `DELETE` is repeated, three attempts in all, followed by one last lookup. If
+it is still listed then, the step throws `InstallationRemovalUnconfirmedError`
+instead of reporting a removal that did not happen, so the caller keeps its record
+and can try again. A full list that cannot be read to the end (a later page
+answers 404, a next link leaves the collection, more than 20 pages) throws
+`InstallationListIncompleteError` instead of answering `already-absent`. No new permission, no
 change to the install direction. Why Graph gave those two answers is not known:
 with a delegated token neither could be reproduced in a quiet team (a fresh
 install was listed after about ten seconds by both queries, and a change to

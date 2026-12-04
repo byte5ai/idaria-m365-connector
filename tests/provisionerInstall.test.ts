@@ -9,6 +9,7 @@ import {
 } from '../src/teamsProvisioner/install.js';
 import { ProvisioningHttp } from '../src/teamsProvisioner/http.js';
 import {
+  InstallationListIncompleteError,
   InstallationRemovalUnconfirmedError,
   ConsentMissingError,
   ProvisioningThrottledError,
@@ -486,7 +487,7 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
     assert.equal(calls.filter((c) => c.url.includes('$skiptoken=p2')).length, 1);
   });
 
-  it('does not follow a next link that leaves the collection', async () => {
+  it('does not follow a next link that leaves the collection, and does not answer already-absent', async () => {
     const { client, calls } = harness([
       route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
       route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, {
@@ -495,10 +496,36 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
       }),
     ]);
 
-    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
-
-    assert.equal(result.outcome, 'already-absent');
+    await assert.rejects(
+      client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID }),
+      (err: unknown) => {
+        assert.ok(err instanceof InstallationListIncompleteError);
+        assert.match(err.message, /leaves the collection/);
+        return true;
+      },
+    );
     assert.ok(!calls.some((c) => c.url.includes('elsewhere.example')));
+    assert.equal(deleteCalls(calls).length, 0);
+  });
+
+  it('a later page answering 404 is an incomplete list, not already-absent', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$skiptoken=p2`, { status: 404, body: { error: { code: 'NotFound' } } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, {
+        status: 200,
+        body: {
+          value: [],
+          '@odata.nextLink': `https://graph.microsoft.com/v1.0${INSTALL_URL_MATCH}?$skiptoken=p2`,
+        },
+      }),
+    ]);
+
+    await assert.rejects(
+      client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID }),
+      (err: unknown) => err instanceof InstallationListIncompleteError,
+    );
+    assert.equal(deleteCalls(calls).length, 0);
   });
 
   it('repeats a DELETE that answered 404 while the app is still listed, and removes it', async () => {
@@ -528,7 +555,7 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
       (err: unknown) => {
         assert.ok(err instanceof InstallationRemovalUnconfirmedError);
         assert.equal(err.installationId, INSTALLATION_ID);
-        assert.match(err.message, /still listed .* was not removed/);
+        assert.match(err.message, /still listed .* removal is not confirmed/);
         return true;
       },
     );
