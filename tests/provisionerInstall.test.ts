@@ -562,6 +562,61 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
     assert.equal(deleteCalls(calls).length, 3);
   });
 
+  it('a 404 on the first page of the full list means the team is gone: already-absent', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, { status: 404, body: { error: { code: 'NotFound' } } }),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'already-absent');
+    assert.equal(deleteCalls(calls).length, 0);
+  });
+
+  it('reads at most 20 pages of the full list; a next link still pending after them is an incomplete list', async () => {
+    const nextPage = {
+      status: 200,
+      body: { value: [], '@odata.nextLink': `https://graph.microsoft.com/v1.0${INSTALL_URL_MATCH}?$skiptoken=p` },
+    };
+    const { client, calls } = harness([
+      route('$skiptoken=p', nextPage),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, nextPage),
+    ]);
+
+    await assert.rejects(
+      client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID }),
+      (err: unknown) => {
+        assert.ok(err instanceof InstallationListIncompleteError);
+        assert.ok(err instanceof TeamsProvisionerError);
+        assert.match(err.message, /more than 20 pages/);
+        return true;
+      },
+    );
+    // The filtered query and 20 pages of the full list.
+    assert.equal(installCalls(calls).length, 21);
+    assert.equal(deleteCalls(calls).length, 0);
+  });
+
+  it('a full list of exactly 20 pages without the app is already-absent', async () => {
+    const nextPage = {
+      status: 200,
+      body: { value: [], '@odata.nextLink': `https://graph.microsoft.com/v1.0${INSTALL_URL_MATCH}?$skiptoken=p` },
+    };
+    const { client, calls } = harness([
+      // Pages 2 to 19 link on, page 20 is the last.
+      route('$skiptoken=p', ...Array.from({ length: 18 }, () => nextPage), { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, nextPage),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'already-absent');
+    assert.equal(installCalls(calls).length, 21);
+  });
+
   it('treats a 404 on the lookup (team gone) as already-absent', async () => {
     const { client, calls } = harness([
       route(`${INSTALL_URL_MATCH}?`, {

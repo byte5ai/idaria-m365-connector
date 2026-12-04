@@ -1049,13 +1049,17 @@ function nextLinkOf(json: unknown): string | undefined {
 /**
  * Whether a next link stays on the same collection: same origin and the same
  * path once percent-decoding is undone (Graph may hand back `19:…@thread.v2`
- * where the request said `19%3A…%40thread.v2`).
+ * where the request said `19%3A…%40thread.v2`), compared without case.
  */
 function staysOnCollection(link: string, collectionUrl: string): boolean {
   try {
     const next = new URL(link);
     const own = new URL(collectionUrl);
-    return next.origin === own.origin && decodeURIComponent(next.pathname) === decodeURIComponent(own.pathname);
+    // Graph paths and ids are case-insensitive.
+    return (
+      next.origin === own.origin &&
+      decodeURIComponent(next.pathname).toLowerCase() === decodeURIComponent(own.pathname).toLowerCase()
+    );
   } catch {
     return false;
   }

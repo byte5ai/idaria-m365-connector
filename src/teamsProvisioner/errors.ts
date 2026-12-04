@@ -850,7 +850,7 @@ export function isTransientProvisioningFailure(err: unknown): boolean {
  * every attempt. The removal is NOT confirmed: a caller must keep its record
  * of the installation and may try again later.
  */
-export class InstallationRemovalUnconfirmedError extends Error {
+export class InstallationRemovalUnconfirmedError extends TeamsProvisionerError {
   constructor(
     readonly step: string,
     readonly subject: string,
@@ -869,7 +869,7 @@ export class InstallationRemovalUnconfirmedError extends Error {
  * "not installed" cannot be said. Nothing was removed; a caller keeps its
  * record of the installation and may try again later.
  */
-export class InstallationListIncompleteError extends Error {
+export class InstallationListIncompleteError extends TeamsProvisionerError {
   constructor(
     readonly step: string,
     readonly subject: string,
