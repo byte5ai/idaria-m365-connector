@@ -158,7 +158,7 @@ function harness(routes: Route[]): {
     },
     max429Retries: 2,
   });
-  const client = new ChatInstallClient({ http, log: () => {} });
+  const client = new ChatInstallClient({ http, log: () => {}, settleDelayMs: 0 });
   return { client, calls, sleeps };
 }
 
@@ -866,9 +866,9 @@ describe('ChatInstallClient.uninstallFromChat', () => {
     assert.equal(deleteCalls(calls).length, 0);
   });
 
-  it('treats a 404 on the DELETE as already-absent (removal race)', async () => {
+  it('treats a 404 on the DELETE as already-absent once the list confirms it (removal race)', async () => {
     const { client, calls } = harness([
-      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }, { status: 200, body: { value: [] } }),
       route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 404 }),
     ]);
 
@@ -880,6 +880,28 @@ describe('ChatInstallClient.uninstallFromChat', () => {
     assert.equal(result.outcome, 'already-absent');
     assert.equal(result.value.installationId, INSTALLATION_ID);
     assert.equal(deleteCalls(calls).length, 1);
+  });
+
+  it('does not believe an empty filtered lookup or a 404 for a listed app (same rule as for teams)', async () => {
+    const found = harness([
+      route(`${CHAT_PATH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${CHAT_PATH}?$expand=teamsApp`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 204 }),
+    ]);
+    assert.equal(
+      (await found.client.uninstallFromChat({ chatId: CHAT_ID, teamsAppId: TEAMS_APP_ID })).outcome,
+      'uninstalled',
+    );
+
+    const stuck = harness([
+      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 404 }),
+    ]);
+    await assert.rejects(
+      stuck.client.uninstallFromChat({ chatId: CHAT_ID, teamsAppId: TEAMS_APP_ID }),
+      /still listed .* was not removed/,
+    );
+    assert.equal(deleteCalls(stuck.calls).length, 3);
   });
 
   it('treats a 404 on the lookup (chat gone) as already-absent, NOT ChatNotFoundError', async () => {

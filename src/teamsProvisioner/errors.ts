@@ -844,3 +844,23 @@ export function isTransientProvisioningFailure(err: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * Graph lists the installation and still answers 404 to its DELETE, after
+ * every attempt. The app is NOT removed: a caller must keep its record of
+ * the installation and may try again later.
+ */
+export class InstallationRemovalUnconfirmedError extends Error {
+  constructor(
+    readonly step: string,
+    readonly subject: string,
+    readonly installationId: string,
+    readonly attempts: number,
+  ) {
+    super(
+      `graph ${step}: the installation ${installationId} is still listed for ${subject} but its DELETE answered 404 after ${String(attempts)} attempts; it was not removed`,
+    );
+    this.name = 'InstallationRemovalUnconfirmedError';
+  }
+}
+

@@ -9,6 +9,7 @@ import {
 } from '../src/teamsProvisioner/install.js';
 import { ProvisioningHttp } from '../src/teamsProvisioner/http.js';
 import {
+  InstallationRemovalUnconfirmedError,
   ConsentMissingError,
   ProvisioningThrottledError,
   RscPermissionsMismatchError,
@@ -142,7 +143,7 @@ function harness(routes: Route[]): {
     },
     max429Retries: 2,
   });
-  const client = new TeamInstallClient({ http, log: () => {} });
+  const client = new TeamInstallClient({ http, log: () => {}, settleDelayMs: 0 });
   return { client, calls, sleeps };
 }
 
@@ -425,9 +426,10 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
     assert.equal(deleteCalls(calls).length, 0);
   });
 
-  it('treats a 404 on the DELETE as already-absent (removal race)', async () => {
+  it('treats a 404 on the DELETE as already-absent once the list confirms it (removal race)', async () => {
     const { client, calls } = harness([
-      route(`${INSTALL_URL_MATCH}?`, { status: 200, body: foundBody() }),
+      // Found, then gone from the filtered and from the full list.
+      route(`${INSTALL_URL_MATCH}?`, { status: 200, body: foundBody() }, { status: 200, body: { value: [] } }),
       route(`${INSTALL_URL_MATCH}/${INSTALLATION_ID}`, {
         status: 404,
         body: { error: { code: 'NotFound' } },
@@ -442,6 +444,95 @@ describe('TeamInstallClient.uninstallFromTeam', () => {
     assert.equal(result.outcome, 'already-absent');
     assert.equal(result.value.installationId, INSTALLATION_ID);
     assert.equal(deleteCalls(calls).length, 1);
+  });
+
+  // Seen against a tenant on 2026-12-04: both answers of Graph were wrong for
+  // an app that was installed, and the caller forgot an installation that
+  // stayed in the team.
+  it('does not believe an empty filtered lookup: the full list is read, and the app found there is removed', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, {
+        status: 200,
+        body: { value: [{ id: 'store-1', teamsApp: { id: 'some-store-app' } }, ...(foundBody() as { value: unknown[] }).value] },
+      }),
+      route(`${INSTALL_URL_MATCH}/${INSTALLATION_ID}`, { status: 204 }),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(result.value.installationId, INSTALLATION_ID);
+    assert.equal(deleteCalls(calls).length, 1);
+  });
+
+  it('follows the pages of the full list', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$skiptoken=p2`, { status: 200, body: foundBody() }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, {
+        status: 200,
+        body: {
+          value: [{ id: 'store-1', teamsApp: { id: 'some-store-app' } }],
+          '@odata.nextLink': `https://graph.microsoft.com/v1.0${INSTALL_URL_MATCH}?$skiptoken=p2`,
+        },
+      }),
+      route(`${INSTALL_URL_MATCH}/${INSTALLATION_ID}`, { status: 204 }),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(calls.filter((c) => c.url.includes('$skiptoken=p2')).length, 1);
+  });
+
+  it('does not follow a next link that leaves the collection', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp&$filter=`, { status: 200, body: { value: [] } }),
+      route(`${INSTALL_URL_MATCH}?$expand=teamsApp`, {
+        status: 200,
+        body: { value: [], '@odata.nextLink': 'https://elsewhere.example/steal?token=1' },
+      }),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'already-absent');
+    assert.ok(!calls.some((c) => c.url.includes('elsewhere.example')));
+  });
+
+  it('repeats a DELETE that answered 404 while the app is still listed, and removes it', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?`, { status: 200, body: foundBody() }),
+      route(
+        `${INSTALL_URL_MATCH}/${INSTALLATION_ID}`,
+        { status: 404, body: { error: { code: 'NotFound' } } },
+        { status: 204 },
+      ),
+    ]);
+
+    const result = await client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID });
+
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(deleteCalls(calls).length, 2);
+  });
+
+  it('never reports a removal that did not happen: still listed after every 404, it throws', async () => {
+    const { client, calls } = harness([
+      route(`${INSTALL_URL_MATCH}?`, { status: 200, body: foundBody() }),
+      route(`${INSTALL_URL_MATCH}/${INSTALLATION_ID}`, { status: 404, body: { error: { code: 'NotFound' } } }),
+    ]);
+
+    await assert.rejects(
+      client.uninstallFromTeam({ teamId: TEAM_ID, teamsAppId: TEAMS_APP_ID }),
+      (err: unknown) => {
+        assert.ok(err instanceof InstallationRemovalUnconfirmedError);
+        assert.equal(err.installationId, INSTALLATION_ID);
+        assert.match(err.message, /still listed .* was not removed/);
+        return true;
+      },
+    );
+    assert.equal(deleteCalls(calls).length, 3);
   });
 
   it('treats a 404 on the lookup (team gone) as already-absent', async () => {

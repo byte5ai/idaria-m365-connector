@@ -3,6 +3,30 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## 0.13.2
+
+Removing an agent's Teams app could report "already absent" while the app stayed
+installed. Seen against a tenant on 2026-12-04, twice with the app still in the
+team afterwards and the caller's record of it gone:
+
+- the filtered lookup (`$filter=teamsApp/id eq '…'`) returned nothing for an app
+  the full list of the same team showed;
+- the `DELETE` of an installation the lookup had just returned answered 404.
+
+`uninstallFromTeam` and `uninstallFromChat` now say `already-absent` only when
+Graph's list confirms it. A filtered miss is followed by a read of the full list
+(all pages); a 404 on the `DELETE` is followed by another lookup, and while the
+installation is still listed the `DELETE` is repeated after three seconds, up to
+three attempts. If it is still listed then, the step throws
+`InstallationRemovalUnconfirmedError` instead of reporting a removal that did not
+happen, so the caller keeps its record and can try again. No new permission, no
+change to the install direction. Why Graph gave those two answers is not known:
+with a delegated token neither could be reproduced in a quiet team (a fresh
+install was listed after about ten seconds by both queries, and a change to
+another app did not hide it). Verified against a fake Graph and by removing two
+apps from a test team through the kernel; the two wrong answers themselves were
+not seen again.
+
 ## 0.13.1
 
 Teams chat search for large tenants (the "Gespräch zuordnen" dialog of the

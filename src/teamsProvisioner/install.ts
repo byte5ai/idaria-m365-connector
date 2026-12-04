@@ -69,6 +69,7 @@
  */
 
 import {
+  InstallationRemovalUnconfirmedError,
   ChatNotFoundError,
   InstallTargetMismatchError,
   ProvisioningRequestError,
@@ -197,6 +198,8 @@ export interface TeamInstallClientOptions {
    */
   readonly http: Pick<ProvisioningHttp, 'request'>;
   readonly log?: (msg: string) => void;
+  /** Pause between the attempts of a removal Graph has not settled yet. Tests pass 0. */
+  readonly settleDelayMs?: number;
 }
 
 /**
@@ -207,9 +210,11 @@ export interface TeamInstallClientOptions {
 export class TeamInstallClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
   private readonly log: (msg: string) => void;
+  private readonly settleDelayMs: number;
 
   constructor(opts: TeamInstallClientOptions) {
     this.http = opts.http;
+    this.settleDelayMs = opts.settleDelayMs ?? REMOVAL_SETTLE_DELAY_MS;
     this.log =
       opts.log ??
       ((msg: string): void => {
@@ -299,50 +304,25 @@ export class TeamInstallClient {
     const teamId = requireNonEmpty(input.teamId, 'teamId');
     const teamsAppId = requireNonEmpty(input.teamsAppId, 'teamsAppId');
 
-    const installationId = await this.findInstallationId(teamId, teamsAppId);
-    if (installationId === undefined) {
-      this.log(
-        `provisioner teams.installedApps.remove: app ${teamsAppId} not installed in team ${teamId} (lookup miss → already-absent)`,
-      );
-      return { outcome: 'already-absent', value: { teamId, teamsAppId } };
-    }
-
-    const response = await this.http.request({
-      resource: 'graph',
-      method: 'DELETE',
-      url: `${GRAPH_BASE}/teams/${encodeURIComponent(teamId)}/installedApps/${encodeURIComponent(installationId)}`,
-      step: 'teams.installedApps.remove',
-      missingScopesOn403: [TEAM_INSTALL_SCOPE],
-      // Already gone = already removed. Keeps the delete race off the
-      // exception path (same treatment as the rollback DELETEs).
-      extraOkStatuses: [404],
-    });
-
-    const gone = response.kind === 'ok' && response.status === 404;
-    if (gone) {
-      this.log(
-        `provisioner teams.installedApps.remove: installation ${installationId} in team ${teamId} already gone (404 → already-absent)`,
-      );
-    }
-
-    return {
-      outcome: gone ? 'already-absent' : 'uninstalled',
-      value: { teamId, teamsAppId, installationId },
-    };
-  }
-
-  /** See {@link findInstallationId} — the team-scoped installation lookup. */
-  private findInstallationId(
-    teamId: string,
-    teamsAppId: string,
-  ): Promise<string | undefined> {
-    return findInstallationId(this.http, {
+    const removal = await removeInstallation(this.http, {
       collectionUrl: `${GRAPH_BASE}/teams/${encodeURIComponent(teamId)}/installedApps`,
       teamsAppId,
-      step: 'teams.installedApps.lookup',
+      lookupStep: 'teams.installedApps.lookup',
+      removeStep: 'teams.installedApps.remove',
       scope: TEAM_INSTALL_SCOPE,
-      subject: `team=${teamId}`,
+      subject: `team ${teamId}`,
+      subjectKey: `team=${teamId}`,
+      settleDelayMs: this.settleDelayMs,
+      log: this.log,
     });
+    return {
+      outcome: removal.outcome,
+      value: {
+        teamId,
+        teamsAppId,
+        ...(removal.installationId !== undefined ? { installationId: removal.installationId } : {}),
+      },
+    };
   }
 }
 
@@ -450,6 +430,8 @@ export interface ChatInstallClientOptions {
    */
   readonly http: Pick<ProvisioningHttp, 'request'>;
   readonly log?: (msg: string) => void;
+  /** Pause between the attempts of a removal Graph has not settled yet. Tests pass 0. */
+  readonly settleDelayMs?: number;
 }
 
 /**
@@ -484,9 +466,11 @@ export interface ChatInstallClientOptions {
 export class ChatInstallClient {
   private readonly http: Pick<ProvisioningHttp, 'request'>;
   private readonly log: (msg: string) => void;
+  private readonly settleDelayMs: number;
 
   constructor(opts: ChatInstallClientOptions) {
     this.http = opts.http;
+    this.settleDelayMs = opts.settleDelayMs ?? REMOVAL_SETTLE_DELAY_MS;
     this.log =
       opts.log ??
       ((msg: string): void => {
@@ -604,41 +588,24 @@ export class ChatInstallClient {
     );
     const teamsAppId = requireNonEmpty(input.teamsAppId, 'teamsAppId');
 
-    const installationId = await findInstallationId(this.http, {
+    const removal = await removeInstallation(this.http, {
       collectionUrl: `${GRAPH_BASE}/chats/${encodeURIComponent(chatId)}/installedApps`,
       teamsAppId,
-      step: 'chats.installedApps.lookup',
+      lookupStep: 'chats.installedApps.lookup',
+      removeStep: 'chats.installedApps.remove',
       scope: CHAT_INSTALL_SCOPE,
-      subject: `chat=${chatId}`,
+      subject: `chat ${chatId}`,
+      subjectKey: `chat=${chatId}`,
+      settleDelayMs: this.settleDelayMs,
+      log: this.log,
     });
-
-    if (installationId === undefined) {
-      this.log(
-        `provisioner chats.installedApps.remove: app ${teamsAppId} not installed in chat ${chatId} (lookup miss → already-absent)`,
-      );
-      return { outcome: 'already-absent', value: { chatId, teamsAppId } };
-    }
-
-    const response = await this.http.request({
-      resource: 'graph',
-      method: 'DELETE',
-      url: `${GRAPH_BASE}/chats/${encodeURIComponent(chatId)}/installedApps/${encodeURIComponent(installationId)}`,
-      step: 'chats.installedApps.remove',
-      missingScopesOn403: [CHAT_INSTALL_SCOPE],
-      // Already gone = already removed.
-      extraOkStatuses: [404],
-    });
-
-    const gone = response.kind === 'ok' && response.status === 404;
-    if (gone) {
-      this.log(
-        `provisioner chats.installedApps.remove: installation ${installationId} in chat ${chatId} already gone (404 → already-absent)`,
-      );
-    }
-
     return {
-      outcome: gone ? 'already-absent' : 'uninstalled',
-      value: { chatId, teamsAppId, installationId },
+      outcome: removal.outcome,
+      value: {
+        chatId,
+        teamsAppId,
+        ...(removal.installationId !== undefined ? { installationId: removal.installationId } : {}),
+      },
     };
   }
 
@@ -899,16 +866,112 @@ function permissionsOfDefinition(
   return out;
 }
 
+/** Attempts of one removal before it is given up as unconfirmed. */
+const REMOVAL_ATTEMPTS = 3;
+/** Pause between those attempts. */
+const REMOVAL_SETTLE_DELAY_MS = 3_000;
+/** Pages of an unfiltered installation list that are read at most. */
+const MAX_INSTALLATION_PAGES = 20;
+
 /**
- * `GET {collection}?$expand=teamsApp&$filter=teamsApp/id eq '…'` — the
- * installation id for a catalog app in one team or chat, or `undefined` when
- * the app is not installed there.
+ * Remove the installation of a catalog app from one team or chat, and say
+ * `already-absent` only when Graph's own list confirms it.
+ *
+ * Two answers of Graph are not trusted on their own (both seen against a
+ * tenant on 2026-12-04, each leaving an app installed that the caller then
+ * forgot):
+ *
+ *  - a FILTERED lookup that finds nothing, for an app the unfiltered list of
+ *    the same team shows. {@link findInstallationId} reads the unfiltered
+ *    list before it answers "not installed";
+ *  - a DELETE that answers 404 for an installation the lookup just returned.
+ *    The lookup runs again; while the installation is still listed, the
+ *    DELETE is repeated after a pause, and after the last attempt the step
+ *    throws {@link InstallationRemovalUnconfirmedError} instead of reporting
+ *    a removal that did not happen.
+ */
+async function removeInstallation(
+  http: Pick<ProvisioningHttp, 'request'>,
+  opts: {
+    readonly collectionUrl: string;
+    readonly teamsAppId: string;
+    readonly lookupStep: string;
+    readonly removeStep: string;
+    readonly scope: string;
+    /** For log lines, e.g. `team <id>`. */
+    readonly subject: string;
+    /** For the unexpected-status message, e.g. `team=<id>`. */
+    readonly subjectKey: string;
+    readonly settleDelayMs: number;
+    readonly log: (msg: string) => void;
+  },
+): Promise<{ readonly outcome: 'uninstalled' | 'already-absent'; readonly installationId?: string }> {
+  const lookup = (): Promise<string | undefined> =>
+    findInstallationId(http, {
+      collectionUrl: opts.collectionUrl,
+      teamsAppId: opts.teamsAppId,
+      step: opts.lookupStep,
+      scope: opts.scope,
+      subject: opts.subjectKey,
+    });
+  const absent = (lastSeen: string | undefined) => ({
+    outcome: 'already-absent' as const,
+    ...(lastSeen !== undefined ? { installationId: lastSeen } : {}),
+  });
+
+  let lastSeen: string | undefined;
+  for (let attempt = 1; attempt <= REMOVAL_ATTEMPTS; attempt += 1) {
+    const installationId = await lookup();
+    if (installationId === undefined) {
+      opts.log(
+        lastSeen === undefined
+          ? `provisioner ${opts.removeStep}: app ${opts.teamsAppId} not installed in ${opts.subject} (lookup miss → already-absent; neither the filtered nor the full list has it)`
+          : `provisioner ${opts.removeStep}: installation ${lastSeen} in ${opts.subject} already gone (404 → already-absent; the list confirms it)`,
+      );
+      return absent(lastSeen);
+    }
+    lastSeen = installationId;
+
+    const response = await http.request({
+      resource: 'graph',
+      method: 'DELETE',
+      url: `${opts.collectionUrl}/${encodeURIComponent(installationId)}`,
+      step: opts.removeStep,
+      missingScopesOn403: [opts.scope],
+      // 404 is not taken as "removed": the next round asks the list.
+      extraOkStatuses: [404],
+    });
+    if (!(response.kind === 'ok' && response.status === 404)) {
+      return { outcome: 'uninstalled', installationId };
+    }
+    opts.log(
+      `provisioner ${opts.removeStep}: DELETE of installation ${installationId} in ${opts.subject} answered 404 (attempt ${String(attempt)}/${String(REMOVAL_ATTEMPTS)}); asking the list again`,
+    );
+    if (opts.settleDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, opts.settleDelayMs));
+    }
+  }
+  // One last look: the 404 of the final attempt may have been true.
+  const still = await lookup();
+  if (still === undefined) return absent(lastSeen);
+  throw new InstallationRemovalUnconfirmedError(opts.removeStep, opts.subject, still, REMOVAL_ATTEMPTS);
+}
+
+/**
+ * The installation id for a catalog app in one team or chat, or `undefined`
+ * when the app is not installed there.
+ *
+ * First `GET {collection}?$expand=teamsApp&$filter=teamsApp/id eq '…'`. When
+ * that finds nothing, the UNFILTERED list is read too (following
+ * `@odata.nextLink`) and matched here: the filtered query answered an empty
+ * list for an app the full list of the same team showed (2026-12-04), and
+ * "not installed" must not rest on the filter alone.
  *
  * OData string-literal escaping (quote doubling) + `encodeURIComponent` keep
  * the `$filter` injection-safe for arbitrary ids, exactly as the catalog
- * `externalId` lookup does. The returned entries are re-checked against
- * `teamsApp.id` client-side, so a tenant that ignores the `$filter` cannot
- * make us delete the wrong installation.
+ * `externalId` lookup does. Every entry is checked against `teamsApp.id`
+ * client-side, so a tenant that ignores the `$filter` cannot make us delete
+ * the wrong installation.
  *
  * A 404 on the collection (the team/chat is gone) answers `undefined` — the
  * same "nothing to remove" outcome, not an error.
@@ -927,27 +990,41 @@ async function findInstallationId(
   },
 ): Promise<string | undefined> {
   const filter = `teamsApp/id eq '${escapeODataString(opts.teamsAppId)}'`;
-  const response = await http.request({
-    resource: 'graph',
-    method: 'GET',
-    url: `${opts.collectionUrl}?$expand=teamsApp&$filter=${encodeURIComponent(filter)}`,
-    step: opts.step,
-    missingScopesOn403: [opts.scope],
-    extraOkStatuses: [404],
-  });
-
-  if (response.kind !== 'ok') {
-    throw new Error(
-      `graph ${opts.step} unexpectedly answered ${String(response.status)} for ${opts.subject}`,
-    );
-  }
-  if (response.status === 404) return undefined;
-
-  for (const entry of listEntries(response.json)) {
-    const id = matchingInstallationId(entry, opts.teamsAppId);
-    if (id !== undefined) return id;
+  // Request 0 is the filtered query; the ones after it page the full list.
+  let url: string | undefined =
+    `${opts.collectionUrl}?$expand=teamsApp&$filter=${encodeURIComponent(filter)}`;
+  for (let request = 0; url !== undefined && request <= MAX_INSTALLATION_PAGES; request += 1) {
+    const response = await http.request({
+      resource: 'graph',
+      method: 'GET',
+      url,
+      step: opts.step,
+      missingScopesOn403: [opts.scope],
+      extraOkStatuses: [404],
+    });
+    if (response.kind !== 'ok') {
+      throw new Error(
+        `graph ${opts.step} unexpectedly answered ${String(response.status)} for ${opts.subject}`,
+      );
+    }
+    if (response.status === 404) return undefined;
+    for (const entry of listEntries(response.json)) {
+      const id = matchingInstallationId(entry, opts.teamsAppId);
+      if (id !== undefined) return id;
+    }
+    url =
+      request === 0
+        ? `${opts.collectionUrl}?$expand=teamsApp`
+        : nextLinkOf(response.json, opts.collectionUrl);
   }
   return undefined;
+}
+
+/** `@odata.nextLink` of a list page, only when it stays on the same collection. */
+function nextLinkOf(json: unknown, collectionUrl: string): string | undefined {
+  if (!json || typeof json !== 'object') return undefined;
+  const link = (json as Record<string, unknown>)['@odata.nextLink'];
+  return typeof link === 'string' && link.startsWith(collectionUrl) ? link : undefined;
 }
 
 /**

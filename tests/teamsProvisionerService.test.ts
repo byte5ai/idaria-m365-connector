@@ -451,7 +451,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/idaria#1779).
     // 0.13.0 — product rename: plugin id `@idaria/integration-microsoft365`.
     // 0.13.1 — chat member names through $batch, wider listing bounds.
-    assert.equal(pkg.version, '0.13.1');
+    assert.equal(pkg.version, '0.13.2');
     assert.ok(
       manifest.includes(`version: "${pkg.version}"`),
       'manifest.yaml must carry the same version as package.json',
