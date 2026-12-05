@@ -69,6 +69,7 @@
  */
 
 import { CHAT_INSTALL_DELEGATED_SCOPE } from './delegatedAuth.js';
+import { redactUnknown } from './redact.js';
 import {
   ConsentMissingError,
   InstallationListIncompleteError,
@@ -558,6 +559,7 @@ export class ChatInstallClient {
     // DELEGATED FIRST, when the caller offers a token (0.14.0) — so Teams
     // names the signed-in administrator in the chat instead of a member.
     let fallbackReason: string | undefined;
+    let refusal: unknown;
     const token = input.delegatedAccessToken;
     if (token !== undefined && token.length > 0) {
       try {
@@ -571,9 +573,10 @@ export class ChatInstallClient {
       } catch (err) {
         fallbackReason = delegatedFallbackReason(err);
         if (fallbackReason === undefined) throw err;
+        refusal = err;
       }
       this.log(
-        `provisioner ${step}: delegated install into chat ${chatId} refused (${fallbackReason}) — installing as the application instead`,
+        `provisioner ${step}: delegated install into chat ${chatId} refused (${fallbackReason}${refusal !== undefined ? `: ${describeRefusal(refusal)}` : ''}) — installing as the application instead`,
       );
     }
 
@@ -651,13 +654,14 @@ export class ChatInstallClient {
         teamsAppId,
         lookupStep: 'chats.installedApps.lookup',
         removeStep: 'chats.installedApps.remove',
-        scope:
-          bearerToken !== undefined ? CHAT_INSTALL_DELEGATED_SCOPE : CHAT_INSTALL_SCOPE,
+        scope: CHAT_INSTALL_SCOPE,
         subject: `chat ${chatId}`,
         subjectKey: `chat=${chatId}`,
         settleDelayMs: this.settleDelayMs,
         log: this.log,
-        ...(bearerToken !== undefined ? { deleteBearerToken: bearerToken } : {}),
+        ...(bearerToken !== undefined
+          ? { deleteBearerToken: bearerToken, deleteScope: CHAT_INSTALL_DELEGATED_SCOPE }
+          : {}),
       });
     const result = (
       removal: Awaited<ReturnType<typeof removeInstallation>>,
@@ -680,14 +684,22 @@ export class ChatInstallClient {
     const token = input.delegatedAccessToken;
     if (token !== undefined && token.length > 0) {
       try {
-        return result(await remove(token), 'signed-in-user');
+        const removal = await remove(token);
+        // Only a DELETE that ran was the user's act; a lookup miss touched
+        // nothing, and the lookup itself is app-only.
+        return result(
+          removal,
+          removal.outcome === 'uninstalled' ? 'signed-in-user' : 'application',
+        );
       } catch (err) {
-        fallbackReason = delegatedFallbackReason(err);
-        if (fallbackReason === undefined) throw err;
+        // Only the delegated WRITE falls back. A lookup failure is the app
+        // identity's own and would fail the retry identically.
+        if (!(err instanceof DelegatedWriteRefused)) throw err;
+        fallbackReason = err.reason;
+        this.log(
+          `provisioner chats.installedApps.remove: delegated removal from chat ${chatId} refused (${fallbackReason}: ${describeRefusal(err.cause)}) — removing as the application instead`,
+        );
       }
-      this.log(
-        `provisioner chats.installedApps.remove: delegated removal from chat ${chatId} refused (${fallbackReason}) — removing as the application instead`,
-      );
     }
     return result(await remove(), 'application', fallbackReason);
   }
@@ -997,6 +1009,8 @@ async function removeInstallation(
      * instead of entering the settle loop; the caller retries app-only.
      */
     readonly deleteBearerToken?: string;
+    /** Scope a 403 on the delegated DELETE names (defaults to `scope`). */
+    readonly deleteScope?: string;
   },
 ): Promise<{ readonly outcome: 'uninstalled' | 'already-absent'; readonly installationId?: string }> {
   const lookup = (): Promise<string | undefined> =>
@@ -1025,23 +1039,31 @@ async function removeInstallation(
     }
     lastSeen = installationId;
 
-    const response = await http.request({
-      resource: 'graph',
-      method: 'DELETE',
-      url: `${opts.collectionUrl}/${encodeURIComponent(installationId)}`,
-      step: opts.removeStep,
-      missingScopesOn403: [opts.scope],
-      // 404 is not taken as "removed": the next round asks the list.
-      extraOkStatuses: [404],
-      ...(opts.deleteBearerToken !== undefined
-        ? { bearerToken: opts.deleteBearerToken }
-        : {}),
-    });
+    let response: ProvisioningResponse;
+    try {
+      response = await http.request({
+        resource: 'graph',
+        method: 'DELETE',
+        url: `${opts.collectionUrl}/${encodeURIComponent(installationId)}`,
+        step: opts.removeStep,
+        missingScopesOn403: [opts.deleteScope ?? opts.scope],
+        // 404 is not taken as "removed": the next round asks the list.
+        extraOkStatuses: [404],
+        ...(opts.deleteBearerToken !== undefined
+          ? { bearerToken: opts.deleteBearerToken }
+          : {}),
+      });
+    } catch (err) {
+      const reason =
+        opts.deleteBearerToken !== undefined ? delegatedFallbackReason(err) : undefined;
+      if (reason !== undefined) throw new DelegatedWriteRefused(reason, err);
+      throw err;
+    }
     if (!(response.kind === 'ok' && response.status === 404)) {
       return { outcome: 'uninstalled', installationId };
     }
     if (opts.deleteBearerToken !== undefined) {
-      throw new DelegatedChatNotVisible();
+      throw new DelegatedWriteRefused('chat_not_visible_to_signed_in_user');
     }
     opts.log(
       `provisioner ${opts.removeStep}: DELETE of installation ${installationId} in ${opts.subject} answered 404 (attempt ${String(attempt)}/${String(REMOVAL_ATTEMPTS)}); asking the list again`,
@@ -1228,16 +1250,27 @@ function installation(
 
 /** Chat twin of {@link installation}. */
 /**
- * A delegated DELETE answered 404 for an installation the app identity can
- * still list — the signed-in user cannot see that chat. Module-private: it
+ * The delegated DELETE was refused in a way only the USER hits (401, 403, or
+ * a 404 for an installation the app identity still lists). Module-private: it
  * never leaves {@link ChatInstallClient}, which turns it into the app-only
- * retry.
+ * retry. Errors of the app-only lookup are never wrapped in it.
  */
-class DelegatedChatNotVisible extends Error {
-  constructor() {
-    super('chat_not_visible_to_signed_in_user');
-    this.name = 'DelegatedChatNotVisible';
+class DelegatedWriteRefused extends Error {
+  readonly reason: string;
+  constructor(reason: string, cause?: unknown) {
+    super(reason, cause !== undefined ? { cause } : undefined);
+    this.name = 'DelegatedWriteRefused';
+    this.reason = reason;
   }
+}
+
+/** Redacted, bounded text of a refusal for the fallback log line. */
+const MAX_REFUSAL_LOG_CHARS = 300;
+function describeRefusal(err: unknown): string {
+  if (err === undefined) return 'no detail';
+  const inner =
+    err instanceof ConsentMissingError && err.cause !== undefined ? err.cause : err;
+  return redactUnknown(inner).slice(0, MAX_REFUSAL_LOG_CHARS);
 }
 
 /**
@@ -1251,7 +1284,6 @@ class DelegatedChatNotVisible extends Error {
  * the same, and retrying would only hide the real error behind a second one.
  */
 function delegatedFallbackReason(err: unknown): string | undefined {
-  if (err instanceof DelegatedChatNotVisible) return err.message;
   if (err instanceof ConsentMissingError) return 'delegated_forbidden';
   if (err instanceof RscPermissionsMismatchError) return 'delegated_rsc_consent_refused';
   if (err instanceof ProvisioningRequestError && err.status === 401) {

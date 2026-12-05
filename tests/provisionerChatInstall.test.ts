@@ -1192,6 +1192,26 @@ describe('ChatInstallClient — delegated removal (0.14.0)', () => {
     assert.equal(result.value.delegatedFallbackReason, 'delegated_forbidden');
   });
 
+  it('a 403 of the app-only LOOKUP is thrown once, not taken for a delegated refusal', async () => {
+    const { client, calls } = harness([
+      route(`${CHAT_PATH}?`, { status: 403, body: {} }),
+    ]);
+    await assert.rejects(
+      () =>
+        client.uninstallFromChat({
+          chatId: CHAT_ID,
+          teamsAppId: TEAMS_APP_ID,
+          delegatedAccessToken: DELEGATED_TOKEN,
+        }),
+      (err: unknown) => {
+        assert.ok(err instanceof ConsentMissingError);
+        assert.deepEqual(err.missingScopes, [CHAT_INSTALL_SCOPE]);
+        return true;
+      },
+    );
+    assert.equal(lookupCalls(calls).length, 1, 'no second identical run');
+  });
+
   it('a lookup miss is already-absent and touches nothing, delegated or not', async () => {
     const { client, calls } = harness([
       route(`${CHAT_PATH}?`, { status: 200, body: { value: [] } }),
@@ -1202,6 +1222,8 @@ describe('ChatInstallClient — delegated removal (0.14.0)', () => {
       delegatedAccessToken: DELEGATED_TOKEN,
     });
     assert.equal(result.outcome, 'already-absent');
+    // Nobody acted as the user: the only call was the app-only lookup.
+    assert.equal(result.value.actor, 'application');
     assert.equal(deleteCalls(calls).length, 0);
   });
 });

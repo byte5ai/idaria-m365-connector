@@ -507,7 +507,15 @@ describe('a refresh asks only for the scopes the credential already has (0.14.0)
       scopes: ['openid', 'offline_access'],
     });
     const scopes = (calls[0]?.body.get('scope') ?? '').split(' ');
-    assert.deepEqual(scopes, [...DELEGATED_SIGN_IN_SCOPES]);
+    // The pre-0.14.0 set: never the admin-consent scope the credential may lack.
+    assert.deepEqual(scopes, [
+      APP_CATALOG_DELEGATED_SCOPE,
+      CHAT_READ_DELEGATED_SCOPE,
+      'offline_access',
+      'openid',
+      'profile',
+    ]);
+    assert.ok(DELEGATED_SIGN_IN_SCOPES.includes(CHAT_INSTALL_DELEGATED_SCOPE));
   });
 });
 

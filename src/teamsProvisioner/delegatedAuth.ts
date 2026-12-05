@@ -147,6 +147,18 @@ export const CHAT_INSTALL_DELEGATED_PERMISSION_ID =
 /** Scopes every sign-in and every refresh asks for, beyond the Graph ones. */
 const OIDC_SCOPES: readonly string[] = ['offline_access', 'openid', 'profile'];
 
+/**
+ * The sign-in set of 0.8.0–0.13.x — what a refresh falls back to when a stored
+ * credential names no Graph scope. Not {@link DELEGATED_SIGN_IN_SCOPES}: that
+ * one carries the admin-consent chat-install scope, and asking a refresh for
+ * it is exactly the AADSTS65001 {@link refreshScopesFor} exists to avoid.
+ */
+const PRE_CHAT_INSTALL_SIGN_IN_SCOPES: readonly string[] = [
+  APP_CATALOG_DELEGATED_SCOPE,
+  CHAT_READ_DELEGATED_SCOPE,
+  ...OIDC_SCOPES,
+];
+
 export const DELEGATED_SIGN_IN_SCOPES: readonly string[] = [
   APP_CATALOG_DELEGATED_SCOPE,
   CHAT_READ_DELEGATED_SCOPE,
@@ -164,15 +176,13 @@ export const DELEGATED_SIGN_IN_SCOPES: readonly string[] = [
  * installed — before any administrator had a chance to consent. A credential
  * only grows a scope through a NEW sign-in, which is the honest path anyway.
  * A set that names no Graph scope (never seen in the field) falls back to
- * `fallback`, the client's configured set.
+ * the pre-0.14.0 sign-in set, never to one with an admin-consent scope the
+ * credential may not have.
  */
-export function refreshScopesFor(
-  stored: readonly string[],
-  fallback: readonly string[],
-): readonly string[] {
+export function refreshScopesFor(stored: readonly string[]): readonly string[] {
   const oidc = new Set(OIDC_SCOPES);
   const graph = stored.filter((scope) => !oidc.has(scope.toLowerCase()));
-  if (graph.length === 0) return fallback;
+  if (graph.length === 0) return PRE_CHAT_INSTALL_SIGN_IN_SCOPES;
   return [...graph, ...OIDC_SCOPES];
 }
 
@@ -560,7 +570,7 @@ export class DelegatedAuthClient {
     const clientId = input.clientId ?? this.clientId;
     const requested =
       input.scopes !== undefined
-        ? refreshScopesFor(input.scopes, this.scopes)
+        ? refreshScopesFor(input.scopes)
         : this.scopes;
 
     const body = new URLSearchParams({

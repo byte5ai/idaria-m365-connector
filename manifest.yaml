@@ -170,6 +170,16 @@ setup:
       happens per chat when the signed-in administrator is not a member of
       that chat: Microsoft only lets a user act in chats they belong to.
 
+      Whose name appears: the person who signed in here, for EVERY chat
+      install idaria makes, including ones another operator started and ones
+      idaria makes on its own (an agent's team joining a chat). The apps'
+      chat permissions are consented in that person's name too.
+
+      Recommended: in Entra, open the enterprise application "idaria Teams
+      App Publisher", set "Assignment required" to Yes and assign only the
+      administrators who sign in. Its admin consent otherwise covers every
+      user, and it needs no secret.
+
       ### 5. Follow-ups for facilitators (optional, since 0.9.0)
 
       A native facilitator can send the confirmed protocol and schedule the
@@ -305,6 +315,17 @@ setup:
       Veröffentlichen ebenso. Dasselbe gilt für einen Chat, in dem der
       angemeldete Admin kein Mitglied ist: Microsoft lässt einen Benutzer nur
       in seinen eigenen Chats handeln.
+
+      Wessen Name erscheint: der Person, die sich hier angemeldet hat, bei
+      JEDER Chat-Installation durch idaria, auch wenn ein anderer Operator sie
+      ausgelöst hat oder idaria sie selbst vornimmt (das Team eines Agenten
+      kommt in einen Chat mit). Auch die Chat-Berechtigungen der Apps werden
+      in ihrem Namen erteilt.
+
+      Empfohlen: in Entra die Unternehmensanwendung „idaria Teams App
+      Publisher“ öffnen, „Zuweisung erforderlich“ auf Ja setzen und nur die
+      Admins zuweisen, die sich anmelden. Der Admin-Consent gilt sonst für
+      alle Benutzer, und die App braucht kein Secret.
 
       ### 5. Follow-ups für Facilitatoren (optional, ab 0.9.0)
 
