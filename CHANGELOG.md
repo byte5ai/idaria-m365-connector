@@ -31,9 +31,13 @@ CEO from the chat", naming a chat member who had done nothing.
   consented to fails the exchange (AADSTS65001); without this, installing
   0.14.0 would have stopped catalog publishing until an admin consented.
 
-Teams naming the signed-in user for a delegated install is what the change is
-for, and it is not documented by Microsoft. Verified against a fake Graph; the
-tenant check needs the new consent and sign-in.
+Verified on the byte5 tenant on 2026-12-05 after the admin consent: a delegated
+`DELETE /chats/{id}/installedApps/{id}` with only
+`TeamsAppInstallation.ReadWriteAndConsentForChat` answered 204 (Graph's
+permission table for that verb does not list the scope), and the chat's
+`teamsAppRemovedEventMessageDetail` named the signed-in user as initiator. The
+app-only removals before it in the same chat named a chat member who had done
+nothing.
 
 ## 0.13.2
 
