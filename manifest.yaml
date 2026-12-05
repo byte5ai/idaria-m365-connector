@@ -3,7 +3,7 @@ schema_version: "1"
 identity:
   id: "@idaria/integration-microsoft365"
   name: "Microsoft 365 Connector"
-  version: "0.13.2"
+  version: "0.14.0"
   kind: "integration"
   domain: "m365"
   description: "Gemeinsamer Microsoft-Graph-Layer (Bot-Framework App-Registration) für alle Microsoft-365-Konsumenten. Stellt den Kernel-Service 'microsoft365.graph' (Microsoft365Accessor) bereit — konsumiert vom Teams-Channel und den Kalender-Tools."
@@ -133,7 +133,7 @@ setup:
 
       > Note: if your tenant blocks the OAuth device code flow via Conditional
       > Access ("authentication flows"), the sign-in fails. Add an exception for
-      > the idaria publisher app — it holds two delegated permissions and no
+      > the idaria publisher app — it holds three delegated permissions and no
       > secret.
 
       #### One more sign-in as of 0.8.0
@@ -152,6 +152,33 @@ setup:
       working with the old credential in the meantime; only the chat list
       reports the gap, and it reports it as a typed
       "sign in again" rather than a permission error.
+
+      #### Chat installs in the administrator's name, as of 0.14.0
+
+      When idaria adds an agent to a group chat or removes it, Teams writes a
+      line into the chat ("… added CEO to the chat"). Done with the app's own
+      permissions, Teams names a member of the chat who did nothing. As of
+      0.14.0 the sign-in also asks for the delegated
+      `TeamsAppInstallation.ReadWriteAndConsentForChat`; with it, idaria adds
+      and removes agents in chats AS the signed-in administrator, and Teams
+      names that person.
+
+      The permission needs admin consent, and an existing credential does not
+      gain it by refreshing: open the consent link idaria shows, then sign in
+      once more. Until then nothing changes: chat installs keep running with
+      the app's own permissions, and publishing keeps working. The same
+      happens per chat when the signed-in administrator is not a member of
+      that chat: Microsoft only lets a user act in chats they belong to.
+
+      Whose name appears: the person who signed in here, for EVERY chat
+      install idaria makes, including ones another operator started and ones
+      idaria makes on its own (an agent's team joining a chat). The apps'
+      chat permissions are consented in that person's name too.
+
+      Recommended: in Entra, open the enterprise application "idaria Teams
+      App Publisher", set "Assignment required" to Yes and assign only the
+      administrators who sign in. Its admin consent otherwise covers every
+      user, and it needs no secret.
 
       ### 5. Follow-ups for facilitators (optional, since 0.9.0)
 
@@ -249,7 +276,7 @@ setup:
 
       > Hinweis: Blockiert der Tenant den OAuth-Device-Code-Flow per Conditional
       > Access ("Authentifizierungsflows"), schlägt die Anmeldung fehl. Dann eine
-      > Ausnahme für die idaria-Publisher-App eintragen — sie hält zwei
+      > Ausnahme für die idaria-Publisher-App eintragen — sie hält drei
       > delegierte Berechtigungen und kein Secret.
 
       #### Eine weitere Anmeldung ab 0.8.0
@@ -269,6 +296,36 @@ setup:
       Chat-Auswahl funktioniert. Das Veröffentlichen läuft in der Zwischenzeit
       mit dem alten Credential weiter; nur die Chat-Liste meldet die Lücke, und
       zwar als typisiertes "bitte neu anmelden" statt als Berechtigungsfehler.
+
+      #### Chat-Installationen im Namen des Admins, ab 0.14.0
+
+      Fügt idaria einen Agenten zu einem Gruppenchat hinzu oder entfernt ihn,
+      schreibt Teams eine Zeile in den Chat („… hat CEO zum Chat
+      hinzugefügt“). Mit den eigenen Berechtigungen der App nennt Teams dort
+      ein Chat-Mitglied, das nichts getan hat. Ab 0.14.0 fragt die Anmeldung
+      zusätzlich die delegierte Berechtigung
+      `TeamsAppInstallation.ReadWriteAndConsentForChat` ab; damit fügt idaria
+      Agenten im Namen des angemeldeten Admins hinzu und entfernt sie, und
+      Teams nennt diese Person.
+
+      Die Berechtigung braucht Admin-Consent, und ein bestehendes Credential
+      bekommt sie nicht durch ein Refresh: den Consent-Link öffnen, den idaria
+      anzeigt, und sich einmal neu anmelden. Bis dahin ändert sich nichts:
+      Chat-Installationen laufen weiter mit den Berechtigungen der App, das
+      Veröffentlichen ebenso. Dasselbe gilt für einen Chat, in dem der
+      angemeldete Admin kein Mitglied ist: Microsoft lässt einen Benutzer nur
+      in seinen eigenen Chats handeln.
+
+      Wessen Name erscheint: der Person, die sich hier angemeldet hat, bei
+      JEDER Chat-Installation durch idaria, auch wenn ein anderer Operator sie
+      ausgelöst hat oder idaria sie selbst vornimmt (das Team eines Agenten
+      kommt in einen Chat mit). Auch die Chat-Berechtigungen der Apps werden
+      in ihrem Namen erteilt.
+
+      Empfohlen: in Entra die Unternehmensanwendung „idaria Teams App
+      Publisher“ öffnen, „Zuweisung erforderlich“ auf Ja setzen und nur die
+      Admins zuweisen, die sich anmelden. Der Admin-Consent gilt sonst für
+      alle Benutzer, und die App braucht kein Secret.
 
       ### 5. Follow-ups für Facilitatoren (optional, ab 0.9.0)
 

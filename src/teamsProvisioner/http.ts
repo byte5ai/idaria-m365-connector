@@ -190,14 +190,16 @@ export interface ProvisioningRequest {
   /**
    * Use THIS bearer token instead of the app-only one from the token cache.
    *
-   * Exists for exactly one verb: `POST /appCatalogs/teamsApps`, which Graph
-   * supports for DELEGATED permissions only (byte5ai/idaria#924). Everything
-   * else stays app-only, so this stays an opt-in override rather than a mode.
+   * Used by the catalog upload (`POST /appCatalogs/teamsApps`, delegated-only
+   * at Graph, byte5ai/idaria#924) and, since 0.14.0, by the chat install and
+   * the chat `DELETE` so Teams names the signed-in user. Everything else
+   * stays app-only, so this stays an opt-in override rather than a mode.
    *
    * SECRET. Never logged, never put into an error message, never cached — the
    * caller owns this token's lifetime and this layer only forwards it. When
-   * set, no client-credentials token is requested at all, so a delegated call
-   * cannot silently fall back to the app identity that Graph would refuse.
+   * set, no client-credentials token is requested for THIS request; any
+   * fallback to the app identity is the step's explicit decision (the chat
+   * steps do it for user-only refusals), never this layer's.
    */
   readonly bearerToken?: string;
   /** Override the resource-default request budget (ms). */

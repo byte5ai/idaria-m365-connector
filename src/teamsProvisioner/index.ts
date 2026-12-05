@@ -107,6 +107,7 @@ import type {
   BotProvisioningOutcome,
   CatalogTeamsApp,
   ChatAppInstallation,
+  ChatInstallActor,
   CreateBotInput,
   Idempotent,
   InstallToChatInput,
@@ -330,7 +331,11 @@ export interface TeamsProvisionerAccessor {
    * wherever the conversation is, and for most installs that is a group chat,
    * which had no path here before. Runs on APPLICATION permissions
    * (`TeamsAppInstallation.ReadWriteForChat.All`) — no delegated sign-in, no
-   * protected-API request form.
+   * protected-API request form — unless the caller passes
+   * `delegatedAccessToken` (since 0.14.0): then it runs as the signed-in
+   * administrator, so Teams names them in the chat, and falls back to the
+   * application call when the user may not (see `docs/teams-provisioner.md`,
+   * "Chat install actor"). `value.actor` says which one ran.
    *
    * Idempotent the same way: an app already installed in the chat answers
    * `{ outcome: 'already-existed' }` rather than throwing.
@@ -667,6 +672,7 @@ export function createTeamsProvisioner(
         refreshToken: input.tokens.refreshToken,
         tenantId: input.tokens.tenantId,
         clientId: input.tokens.clientId,
+        scopes: input.tokens.scopes,
       }),
     revokeDelegatedSignIn: (input) => revokeInstructions(input.tokens),
     installToTeam: (input) => installs.installToTeam(input),
@@ -703,6 +709,7 @@ export type {
   BotProvisioningOutcome,
   CatalogTeamsApp,
   ChatAppInstallation,
+  ChatInstallActor,
   CreateBotInput,
   Idempotent,
   IdempotentOutcome,
@@ -772,12 +779,14 @@ export {
   // 0.8.0 — the sign-in now also asks for Chat.ReadBasic so the target picker
   // can list the administrator's chats. DELEGATED_PUBLISH_SCOPES is unchanged.
   CHAT_READ_DELEGATED_SCOPE,
+  CHAT_INSTALL_DELEGATED_SCOPE,
   CHAT_READ_DELEGATED_PERMISSION_ID,
   DELEGATED_SIGN_IN_SCOPES,
   GRAPH_RESOURCE_APP_ID,
   adminConsentUrl,
   coversCatalogPublish,
   coversChatList,
+  coversChatInstall,
   describeSignInStatus,
   isAccessTokenStale,
   revokeInstructions,

@@ -179,6 +179,18 @@ extends it by exactly three scopes:
 | `TeamsAppInstallation.ReadWriteForChat.All` | `installToChat` (since 0.7.0) — `POST /chats/{id}/installedApps`, plus `uninstallFromChat` — `GET /chats/{id}/installedApps` + `DELETE /chats/{id}/installedApps/{installationId}`. Needed only to install an agent into a group or 1:1 CHAT; team-only deployments can leave it out |
 | `TeamsAppInstallation.ReadWriteAndConsentForChat.All` | Chat twin of the row above, and required for the same reason (see *Chats work on APPLICATION permissions*). This is the grant the 0.8.2 field failure was missing half of |
 
+### Chat installs as the signed-in administrator (since 0.14.0)
+
+The application roles above stay the baseline. On top of them, the delegated
+sign-in (see below) asks for `TeamsAppInstallation.ReadWriteAndConsentForChat`
+(`e1408a66-8f82-451b-a2f3-3c3e38f7413f`, admin consent required). A caller that
+passes `delegatedAccessToken` to `installToChat` / `uninstallFromChat` gets the
+install and the `DELETE` done as that user, so Teams names the administrator in
+the chat's system line instead of a chat member. Graph only lets a user act in
+chats they are a member of; a delegated 401, 403, 404 or RSC refusal therefore
+falls back to the application call, and the result says so (`actor`,
+`delegatedFallbackReason`).
+
 ### Chats work on APPLICATION permissions (since 0.7.0)
 
 Worth stating plainly, because the catalog-upload experience below suggests

@@ -117,13 +117,74 @@ export const CHAT_READ_DELEGATED_PERMISSION_ID =
  * PUBLISH step alone needs, and `coversCatalogPublish` still answers `true`
  * for an old credential.
  */
+/**
+ * Delegated scope for installing and removing an agent's Teams app in a chat
+ * AS THE SIGNED-IN ADMINISTRATOR (0.14.0).
+ *
+ * WHY DELEGATED AT ALL. The app-only install (`…ReadWriteForChat.All`) works,
+ * but Teams has to name SOMEBODY in the chat's system line, and with no user
+ * behind the token it names a chat member — in the field the chat's creator
+ * ("Teresita … removed CEO from the chat") for an action she never took.
+ * Installing on a delegated token makes the signed-in administrator the actor.
+ *
+ * WHY THE `…AndConsent` VARIANT. Agent app packages declare resource-specific
+ * permissions (`ChatMessage.Read.Chat`, …), and Graph refuses to install such
+ * an app with plain `TeamsAppInstallation.ReadWriteForChat` — the same split
+ * the application roles have. Its description covers read, install, upgrade
+ * and uninstall in chats the signed-in user can access, so this ONE scope is
+ * the whole chat direction; no second, weaker scope is requested.
+ *
+ * Admin consent required (Entra: AdminConsentRequired Yes). Bounded by the
+ * user: only chats the signed-in administrator is a member of.
+ */
+export const CHAT_INSTALL_DELEGATED_SCOPE =
+  'https://graph.microsoft.com/TeamsAppInstallation.ReadWriteAndConsentForChat';
+
+/** `resourceAccess.id` of the DELEGATED `TeamsAppInstallation.ReadWriteAndConsentForChat` scope. */
+export const CHAT_INSTALL_DELEGATED_PERMISSION_ID =
+  'e1408a66-8f82-451b-a2f3-3c3e38f7413f';
+
+/** Scopes every sign-in and every refresh asks for, beyond the Graph ones. */
+const OIDC_SCOPES: readonly string[] = ['offline_access', 'openid', 'profile'];
+
+/**
+ * The sign-in set of 0.8.0–0.13.x — what a refresh falls back to when a stored
+ * credential names no Graph scope. Not {@link DELEGATED_SIGN_IN_SCOPES}: that
+ * one carries the admin-consent chat-install scope, and asking a refresh for
+ * it is exactly the AADSTS65001 {@link refreshScopesFor} exists to avoid.
+ */
+const PRE_CHAT_INSTALL_SIGN_IN_SCOPES: readonly string[] = [
+  APP_CATALOG_DELEGATED_SCOPE,
+  CHAT_READ_DELEGATED_SCOPE,
+  ...OIDC_SCOPES,
+];
+
 export const DELEGATED_SIGN_IN_SCOPES: readonly string[] = [
   APP_CATALOG_DELEGATED_SCOPE,
   CHAT_READ_DELEGATED_SCOPE,
-  'offline_access',
-  'openid',
-  'profile',
+  CHAT_INSTALL_DELEGATED_SCOPE,
+  ...OIDC_SCOPES,
 ];
+
+/**
+ * What a REFRESH asks for: the Graph scopes the stored credential already
+ * carries, never the current sign-in set (0.14.0).
+ *
+ * Asking a refresh for a scope the tenant has not consented to fails the whole
+ * exchange (AADSTS65001), and that would take catalog publishing down with it
+ * the moment a connector that widened {@link DELEGATED_SIGN_IN_SCOPES} is
+ * installed — before any administrator had a chance to consent. A credential
+ * only grows a scope through a NEW sign-in, which is the honest path anyway.
+ * A set that names no Graph scope (never seen in the field) falls back to
+ * the pre-0.14.0 sign-in set, never to one with an admin-consent scope the
+ * credential may not have.
+ */
+export function refreshScopesFor(stored: readonly string[]): readonly string[] {
+  const oidc = new Set(OIDC_SCOPES);
+  const graph = stored.filter((scope) => !oidc.has(scope.toLowerCase()));
+  if (graph.length === 0) return PRE_CHAT_INSTALL_SIGN_IN_SCOPES;
+  return [...graph, ...OIDC_SCOPES];
+}
 
 const LOGIN_HOST = 'https://login.microsoftonline.com';
 /** Device-code polling is a background operation, not a hot path. */
@@ -497,29 +558,39 @@ export class DelegatedAuthClient {
     /** Defaults to this client's tenant/app; pass the stored ones when they differ. */
     readonly tenantId?: string;
     readonly clientId?: string;
+    /**
+     * Scopes of the credential being refreshed. Passed → the refresh asks for
+     * exactly those (see {@link refreshScopesFor}); left out → this client's
+     * configured set, the pre-0.14.0 behaviour.
+     */
+    readonly scopes?: readonly string[];
   }): Promise<DelegatedTokenSet> {
     const refreshToken = requireNonEmpty(input.refreshToken, 'refreshToken');
     const tenantId = input.tenantId ?? this.tenantId;
     const clientId = input.clientId ?? this.clientId;
+    const requested =
+      input.scopes !== undefined
+        ? refreshScopesFor(input.scopes)
+        : this.scopes;
 
     const body = new URLSearchParams({
       grant_type: 'refresh_token',
       client_id: clientId,
       refresh_token: refreshToken,
-      scope: this.scopes.join(' '),
+      scope: requested.join(' '),
     });
     const { status, json, text } = await this.postForm('token', body, tenantId);
 
     if (status >= 200 && status < 300) {
       // Carry the previous refresh token forward when Entra rotates nothing —
       // dropping it would strand a still-valid credential.
-      return this.parseTokenSet(json, text, tenantId, clientId, refreshToken);
+      return this.parseTokenSet(json, text, tenantId, clientId, refreshToken, requested);
     }
 
     if (indicatesMissingConsent(json, text)) {
       throw new DelegatedConsentRequiredError(
         'delegated.token.refresh',
-        this.scopes,
+        requested,
         adminConsentUrl(tenantId, clientId),
         new Error(describe(json, text)),
       );
@@ -560,6 +631,7 @@ export class DelegatedAuthClient {
       refreshToken: tokens.refreshToken,
       tenantId: tokens.tenantId,
       clientId: tokens.clientId,
+      scopes: tokens.scopes,
     });
     return { tokens: refreshed, refreshed: true };
   }
@@ -649,6 +721,7 @@ export class DelegatedAuthClient {
     tenantId: string,
     clientId: string,
     fallbackRefreshToken?: string,
+    fallbackScopes: readonly string[] = this.scopes,
   ): DelegatedTokenSet {
     const record = asRecord(json);
     const accessToken = stringField(record, 'access_token');
@@ -681,7 +754,7 @@ export class DelegatedAuthClient {
       scopes:
         scopeField !== undefined && scopeField.length > 0
           ? scopeField.split(' ')
-          : this.scopes,
+          : fallbackScopes,
       clientId,
       tenantId,
       ...(account !== undefined ? { account } : {}),
@@ -720,6 +793,11 @@ export interface DelegatedSignedInStatus {
   readonly scopes: readonly string[];
   /** `true` when those scopes actually cover the catalog upload. */
   readonly coversCatalogPublish: boolean;
+  /**
+   * `true` when those scopes let a chat install/uninstall run AS this
+   * administrator (0.14.0). `false` → the chat direction stays app-only.
+   */
+  readonly coversChatInstall: boolean;
   /** Publisher app the credential belongs to. */
   readonly clientId: string;
   readonly tenantId: string;
@@ -758,6 +836,7 @@ export function describeSignInStatus(
     accessTokenStale: isAccessTokenStale(tokens),
     scopes: tokens.scopes,
     coversCatalogPublish: coversCatalogPublish(tokens.scopes),
+    coversChatInstall: coversChatInstall(tokens.scopes),
     clientId: tokens.clientId,
     tenantId: tokens.tenantId,
     ...(tokens.account !== undefined ? { account: tokens.account } : {}),
@@ -795,6 +874,17 @@ export function coversChatList(scopes: readonly string[]): boolean {
     coversScope(scopes, 'https://graph.microsoft.com/Chat.Read') ||
     coversScope(scopes, 'https://graph.microsoft.com/Chat.ReadWrite')
   );
+}
+
+/**
+ * Does this credential let a chat install run as the signed-in user (0.14.0)?
+ *
+ * Only the consent-capable variant counts: agent packages declare
+ * resource-specific permissions, and plain `…ReadWriteForChat` is refused for
+ * those, so reporting it as sufficient would buy a guaranteed 403.
+ */
+export function coversChatInstall(scopes: readonly string[]): boolean {
+  return coversScope(scopes, CHAT_INSTALL_DELEGATED_SCOPE);
 }
 
 /**

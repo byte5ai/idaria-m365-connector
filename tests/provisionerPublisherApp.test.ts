@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 
 import {
   APP_CATALOG_DELEGATED_PERMISSION_ID,
+  CHAT_INSTALL_DELEGATED_PERMISSION_ID,
   CHAT_READ_DELEGATED_PERMISSION_ID,
   GRAPH_RESOURCE_APP_ID,
 } from '../src/teamsProvisioner/delegatedAuth.js';
@@ -12,6 +13,7 @@ import {
   PUBLISHER_APP_UNIQUE_NAME_PREFIX,
   PublisherAppClient,
   declaresCatalogScope,
+  declaresChatInstallScope,
   declaresChatScope,
   mergeCatalogScope,
   publisherAppUniqueName,
@@ -122,6 +124,8 @@ function applicationBody(
           // admin-consent URL can grant it. An app WITHOUT this is the
           // pre-0.8.0 shape; the repair path is covered separately below.
           { id: CHAT_READ_DELEGATED_PERMISSION_ID, type: 'Scope' },
+          // 0.14.0 — chat install as the signed-in administrator.
+          { id: CHAT_INSTALL_DELEGATED_PERMISSION_ID, type: 'Scope' },
         ],
       },
     ],
@@ -220,8 +224,9 @@ describe('PublisherAppClient.ensurePublisherApp — first run', () => {
     // No redirect URI is registered — that is the point of choosing the device
     // code grant for a self-hosted product with a different URL per install.
     assert.deepEqual(body['publicClient'], { redirectUris: [] });
-    // Two permissions since 0.8.0 — catalog publish and the chat read behind
-    // the target picker — and BOTH must be DELEGATED ('Scope'). 'Role' would
+    // Three permissions since 0.14.0 — catalog publish, the chat read behind
+    // the target picker and the chat install as the signed-in administrator —
+    // and ALL must be DELEGATED ('Scope'). 'Role' would
     // be an application permission, which Graph refuses for the publish verb
     // and does not offer tenant-wide for chats at all.
     assert.deepEqual(body['requiredResourceAccess'], [
@@ -230,6 +235,7 @@ describe('PublisherAppClient.ensurePublisherApp — first run', () => {
         resourceAccess: [
           { id: APP_CATALOG_DELEGATED_PERMISSION_ID, type: 'Scope' },
           { id: CHAT_READ_DELEGATED_PERMISSION_ID, type: 'Scope' },
+          { id: CHAT_INSTALL_DELEGATED_PERMISSION_ID, type: 'Scope' },
         ],
       },
     ]);
@@ -393,7 +399,9 @@ describe('PublisherAppClient.ensurePublisherApp — adopt path', () => {
     // Both scopes present, and the catalog one is not disturbed on the way in.
     assert.ok(declaresCatalogScope(written));
     assert.ok(declaresChatScope(written));
+    assert.ok(declaresChatInstallScope(written));
     assert.equal(result.value.declaresChatScope, true);
+    assert.equal(result.value.declaresChatInstallScope, true);
   });
 
   it('does not PATCH an adopted app that is already correct', async () => {

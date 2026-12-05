@@ -3,12 +3,14 @@ import { strict as assert } from 'node:assert';
 
 import {
   APP_CATALOG_DELEGATED_SCOPE,
+  CHAT_INSTALL_DELEGATED_SCOPE,
   CHAT_READ_DELEGATED_SCOPE,
   DELEGATED_PUBLISH_SCOPES,
   DELEGATED_SIGN_IN_SCOPES,
   DelegatedAuthClient,
   adminConsentUrl,
   coversCatalogPublish,
+  coversChatInstall,
   describeSignInStatus,
   isAccessTokenStale,
   revokeInstructions,
@@ -127,6 +129,9 @@ describe('DelegatedAuthClient.startDeviceCode', () => {
     // list the administrator's chats. Graph has no tenant-wide app-only route
     // for that, so widening the sign-in is the only way to get the list.
     assert.ok(scopes.includes(CHAT_READ_DELEGATED_SCOPE));
+    // 0.14.0 — and the chat install as the signed-in administrator, so Teams
+    // names them in the chat instead of a member of its own choosing.
+    assert.ok(scopes.includes(CHAT_INSTALL_DELEGATED_SCOPE));
 
     assert.equal(start.userCode, USER_CODE);
     assert.equal(start.verificationUri, 'https://microsoft.com/devicelogin');
@@ -450,6 +455,91 @@ describe('DelegatedAuthClient.refresh', () => {
     ]).ensureFreshToken(stored);
     assert.equal(renewed.refreshed, true);
     assert.equal(renewed.tokens.accessToken, 'a2');
+  });
+});
+
+describe('a refresh asks only for the scopes the credential already has (0.14.0)', () => {
+  const ok: ResponseSpec = {
+    status: 200,
+    body: { access_token: 'a2', refresh_token: 'r2', expires_in: 3599 },
+  };
+  const stored: DelegatedTokenSet = {
+    accessToken: 'old-access',
+    refreshToken: 'old-refresh',
+    expiresAt: new Date(Date.now() - 1000).toISOString(),
+    scopes: [APP_CATALOG_DELEGATED_SCOPE, CHAT_READ_DELEGATED_SCOPE],
+    clientId: CLIENT_ID,
+    tenantId: TENANT_ID,
+  };
+
+  it('does not ask a pre-0.14.0 credential for the unconsented chat-install scope', async () => {
+    // Asking a refresh for a scope the tenant never consented to fails the
+    // whole exchange (AADSTS65001) — catalog publishing would die with it the
+    // moment this connector version is installed.
+    const calls: FetchCall[] = [];
+    const renewed = await client([ok], calls).ensureFreshToken(stored);
+    const [call] = calls;
+    assert.ok(call);
+    const scopes = (call.body.get('scope') ?? '').split(' ');
+    assert.ok(scopes.includes(APP_CATALOG_DELEGATED_SCOPE));
+    assert.ok(scopes.includes(CHAT_READ_DELEGATED_SCOPE));
+    assert.ok(scopes.includes('offline_access'));
+    assert.ok(!scopes.includes(CHAT_INSTALL_DELEGATED_SCOPE));
+    // No `scope` echoed → the set keeps what was asked for, not the new default.
+    assert.ok(!coversChatInstall(renewed.tokens.scopes));
+  });
+
+  it('keeps the chat-install scope for a credential that has it', async () => {
+    const calls: FetchCall[] = [];
+    await client([ok], calls).ensureFreshToken({
+      ...stored,
+      // Entra echoes granted scopes bare as often as qualified.
+      scopes: ['AppCatalog.ReadWrite.All', 'TeamsAppInstallation.ReadWriteAndConsentForChat'],
+    });
+    const scopes = (calls[0]?.body.get('scope') ?? '').split(' ');
+    assert.ok(scopes.includes('TeamsAppInstallation.ReadWriteAndConsentForChat'));
+  });
+
+  it('falls back to the configured set when the stored one names no Graph scope', async () => {
+    const calls: FetchCall[] = [];
+    await client([ok], calls).refresh({
+      refreshToken: 'old-refresh',
+      scopes: ['openid', 'offline_access'],
+    });
+    const scopes = (calls[0]?.body.get('scope') ?? '').split(' ');
+    // The pre-0.14.0 set: never the admin-consent scope the credential may lack.
+    assert.deepEqual(scopes, [
+      APP_CATALOG_DELEGATED_SCOPE,
+      CHAT_READ_DELEGATED_SCOPE,
+      'offline_access',
+      'openid',
+      'profile',
+    ]);
+    assert.ok(DELEGATED_SIGN_IN_SCOPES.includes(CHAT_INSTALL_DELEGATED_SCOPE));
+  });
+});
+
+describe('coversChatInstall', () => {
+  it('accepts the consent-capable scope in both spellings, and only that one', () => {
+    assert.ok(coversChatInstall([CHAT_INSTALL_DELEGATED_SCOPE]));
+    assert.ok(coversChatInstall(['teamsappinstallation.readwriteandconsentforchat']));
+    // The plain variant is refused for apps that declare RSC — every agent app.
+    assert.ok(!coversChatInstall(['TeamsAppInstallation.ReadWriteForChat']));
+    assert.ok(!coversChatInstall([APP_CATALOG_DELEGATED_SCOPE]));
+  });
+
+  it('is reported by the status, which never carries a token', () => {
+    const status = describeSignInStatus({
+      accessToken: 'secret-access',
+      refreshToken: 'secret-refresh',
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+      scopes: [APP_CATALOG_DELEGATED_SCOPE, CHAT_INSTALL_DELEGATED_SCOPE],
+      clientId: CLIENT_ID,
+      tenantId: TENANT_ID,
+    });
+    assert.ok(status.signedIn);
+    assert.equal(status.coversChatInstall, true);
+    assert.ok(!JSON.stringify(status).includes('secret-'));
   });
 });
 
