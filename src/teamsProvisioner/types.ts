@@ -154,12 +154,30 @@ export interface TeamAppInstallation {
  * optional `chatId`: a target is a team or a chat, never both, and a shape
  * where either id may be missing pushes that check into every consumer.
  */
+/**
+ * Whose token a chat install or removal ran on (0.14.0). Teams names the
+ * actor of the chat's system line from it: `'signed-in-user'` → the
+ * administrator behind the delegated sign-in; `'application'` → no user, and
+ * Teams attributes the line to a chat member of its own choosing.
+ */
+export type ChatInstallActor = 'signed-in-user' | 'application';
+
 export interface ChatAppInstallation {
   /** Chat thread id (`19:…@thread.v2` group, `19:…@unq.gbl.spaces` 1:1). */
   readonly chatId: string;
   readonly teamsAppId: string;
   /** Graph installation id when the API returned/located one. */
   readonly installationId?: string;
+  /**
+   * Whose token did the work (0.14.0). Absent from connectors < 0.14.0, which
+   * were always `'application'`.
+   */
+  readonly actor?: ChatInstallActor;
+  /**
+   * Why a delegated attempt fell back to the app identity — short, token-free,
+   * display-grade. Absent when no delegated token was offered or it worked.
+   */
+  readonly delegatedFallbackReason?: string;
 }
 
 /**
@@ -241,6 +259,15 @@ export interface InstallToChatInput {
   readonly chatId: string;
   /** Catalog id (`CatalogTeamsApp.teamsAppId`). */
   readonly teamsAppId: string;
+  /**
+   * SECRET. A fresh delegated access token carrying
+   * `TeamsAppInstallation.ReadWriteAndConsentForChat` (0.14.0). Present → the
+   * install runs as the signed-in administrator, so Teams names them in the
+   * chat; refused (401/403/404, RSC consent) → the app-only install of
+   * before, with the reason in `delegatedFallbackReason`. Never logged, never
+   * stored; the caller owns refresh and persistence.
+   */
+  readonly delegatedAccessToken?: string;
 }
 
 /**

@@ -218,6 +218,7 @@ describe('ChatInstallClient.installToChat', () => {
       chatId: CHAT_ID,
       teamsAppId: TEAMS_APP_ID,
       installationId: INSTALLATION_ID,
+      actor: 'application',
     });
 
     const [call] = graphCalls(calls);
@@ -249,6 +250,7 @@ describe('ChatInstallClient.installToChat', () => {
     assert.deepEqual(result.value, {
       chatId: CHAT_ID,
       teamsAppId: TEAMS_APP_ID,
+      actor: 'application',
     });
     assert.ok(!('installationId' in result.value));
   });
@@ -294,6 +296,7 @@ describe('ChatInstallClient.installToChat — already installed is idempotent', 
     assert.deepEqual(result.value, {
       chatId: CHAT_ID,
       teamsAppId: TEAMS_APP_ID,
+      actor: 'application',
     });
     assert.equal(graphCalls(calls).length, 1);
   });
@@ -816,6 +819,7 @@ describe('ChatInstallClient.uninstallFromChat', () => {
       chatId: CHAT_ID,
       teamsAppId: TEAMS_APP_ID,
       installationId: INSTALLATION_ID,
+      actor: 'application',
     });
 
     const [lookup] = lookupCalls(calls);
@@ -845,6 +849,7 @@ describe('ChatInstallClient.uninstallFromChat', () => {
     assert.deepEqual(result.value, {
       chatId: CHAT_ID,
       teamsAppId: TEAMS_APP_ID,
+      actor: 'application',
     });
     assert.equal(deleteCalls(calls).length, 0, 'must not DELETE on a lookup miss');
   });
@@ -999,5 +1004,204 @@ describe('ChatInstallClient.uninstallFromChat', () => {
       /invalid_argument: 'teamsAppId'/,
     );
     assert.equal(calls.length, 0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 0.14.0 — delegated first, app-only as the fallback. Teams names the actor of
+// the chat's system line from the token: with a delegated one it is the
+// signed-in administrator, with an app-only one a chat member of Teams' choice.
+// ---------------------------------------------------------------------------
+
+const DELEGATED_TOKEN = 'delegated-access-token';
+
+function authorizationOf(call: FetchCall): string | undefined {
+  const headers = call.init?.headers as Record<string, string> | undefined;
+  return headers?.['Authorization'] ?? headers?.['authorization'];
+}
+
+function postCalls(calls: FetchCall[]): FetchCall[] {
+  return graphCalls(calls).filter((c) => c.init?.method === 'POST');
+}
+
+describe('ChatInstallClient — delegated install (0.14.0)', () => {
+  it('installs on the delegated token and reports the signed-in user as actor', async () => {
+    const { client, calls } = harness([
+      route(CHAT_PATH, { status: 201, body: { id: INSTALLATION_ID } }),
+    ]);
+    const result = await client.installToChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.outcome, 'created');
+    assert.equal(result.value.actor, 'signed-in-user');
+    assert.ok(!('delegatedFallbackReason' in result.value));
+    const posts = postCalls(calls);
+    assert.equal(posts.length, 1, 'no app-only second attempt after a success');
+    assert.equal(authorizationOf(posts[0] as FetchCall), `Bearer ${DELEGATED_TOKEN}`);
+  });
+
+  it('treats a delegated 409 as already-existed, still as the signed-in user', async () => {
+    const { client } = harness([
+      route(CHAT_PATH, { status: 409, body: { error: { code: 'Conflict', message: 'already exists in thread' } } }),
+    ]);
+    const result = await client.installToChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.outcome, 'already-existed');
+    assert.equal(result.value.actor, 'signed-in-user');
+  });
+
+  for (const [label, spec, reason] of [
+    ['403 (scope or tenant policy)', { status: 403, body: { error: { code: 'Forbidden', message: 'no' } } }, 'delegated_forbidden'],
+    ['401 (token rejected)', { status: 401, body: { error: { code: 'InvalidAuthenticationToken', message: 'expired' } } }, 'delegated_token_rejected'],
+    ['404 (chat not visible to the user)', { status: 404, body: { error: { code: 'NotFound', message: 'no' } } }, 'chat_not_visible_to_signed_in_user'],
+    ['400 RSC consent refused', { status: 400, body: { error: { code: 'ResourceSpecificPermissionsMismatch', message: 'mismatch' } } }, 'delegated_rsc_consent_refused'],
+  ] as const) {
+    it(`falls back to the app identity on a delegated ${label}`, async () => {
+      const { client, calls } = harness([
+        route(CHAT_PATH, spec, { status: 201, body: { id: INSTALLATION_ID } }),
+      ]);
+      const result = await client.installToChat({
+        chatId: CHAT_ID,
+        teamsAppId: TEAMS_APP_ID,
+        delegatedAccessToken: DELEGATED_TOKEN,
+      });
+      assert.equal(result.outcome, 'created');
+      assert.equal(result.value.actor, 'application');
+      assert.equal(result.value.delegatedFallbackReason, reason);
+      const posts = postCalls(calls);
+      assert.equal(posts.length, 2);
+      assert.equal(authorizationOf(posts[0] as FetchCall), `Bearer ${DELEGATED_TOKEN}`);
+      assert.equal(authorizationOf(posts[1] as FetchCall), 'Bearer tok');
+    });
+  }
+
+  it('still throws ChatNotFoundError when the app identity cannot find the chat either', async () => {
+    const { client } = harness([route(CHAT_PATH, { status: 404, body: {} })]);
+    await assert.rejects(
+      () =>
+        client.installToChat({
+          chatId: CHAT_ID,
+          teamsAppId: TEAMS_APP_ID,
+          delegatedAccessToken: DELEGATED_TOKEN,
+        }),
+      ChatNotFoundError,
+    );
+  });
+
+  it('does NOT fall back on errors the app identity would hit too (500)', async () => {
+    const { client, calls } = harness([
+      route(CHAT_PATH, { status: 500, body: { error: { code: 'InternalServerError', message: 'boom' } } }),
+    ]);
+    await assert.rejects(
+      () =>
+        client.installToChat({
+          chatId: CHAT_ID,
+          teamsAppId: TEAMS_APP_ID,
+          delegatedAccessToken: DELEGATED_TOKEN,
+        }),
+      ProvisioningRequestError,
+    );
+    assert.equal(postCalls(calls).length, 1);
+  });
+
+  it('never puts the delegated token into a log line', async () => {
+    const lines: string[] = [];
+    const calls: FetchCall[] = [];
+    const http = new ProvisioningHttp({
+      graphCredential: { tenantId: 'tenant-1', clientId: 'app-graph', clientSecret: 'graph-secret-value' },
+      fetchImpl: mockFetch(
+        [route(CHAT_PATH, { status: 403, body: {} }, { status: 201, body: {} }), rscLookupRoute([])],
+        calls,
+      ),
+      log: (m) => lines.push(m),
+      sleep: async () => {},
+    });
+    const client = new ChatInstallClient({ http, log: (m) => lines.push(m), settleDelayMs: 0 });
+    await client.installToChat({ chatId: CHAT_ID, teamsAppId: TEAMS_APP_ID, delegatedAccessToken: DELEGATED_TOKEN });
+    assert.ok(lines.length > 0);
+    assert.ok(lines.every((l) => !l.includes(DELEGATED_TOKEN)));
+  });
+
+  it('an empty token string means app-only, with no fallback reason', async () => {
+    const { client, calls } = harness([route(CHAT_PATH, { status: 201, body: {} })]);
+    const result = await client.installToChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: '',
+    });
+    assert.equal(result.value.actor, 'application');
+    assert.ok(!('delegatedFallbackReason' in result.value));
+    assert.equal(postCalls(calls).length, 1);
+  });
+});
+
+describe('ChatInstallClient — delegated removal (0.14.0)', () => {
+  it('DELETEs on the delegated token; the lookup stays app-only', async () => {
+    const { client, calls } = harness([
+      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 204 }),
+    ]);
+    const result = await client.uninstallFromChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(result.value.actor, 'signed-in-user');
+    const [lookup] = lookupCalls(calls);
+    assert.equal(authorizationOf(lookup as FetchCall), 'Bearer tok');
+    const dels = deleteCalls(calls);
+    assert.equal(dels.length, 1);
+    assert.equal(authorizationOf(dels[0] as FetchCall), `Bearer ${DELEGATED_TOKEN}`);
+  });
+
+  it('a delegated 404 on a listed installation retries app-only at once (no settle loop)', async () => {
+    const { client, calls } = harness([
+      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 404, body: {} }, { status: 204 }),
+    ]);
+    const result = await client.uninstallFromChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.outcome, 'uninstalled');
+    assert.equal(result.value.actor, 'application');
+    assert.equal(result.value.delegatedFallbackReason, 'chat_not_visible_to_signed_in_user');
+    const dels = deleteCalls(calls);
+    assert.equal(dels.length, 2);
+    assert.equal(authorizationOf(dels[1] as FetchCall), 'Bearer tok');
+  });
+
+  it('a delegated 403 falls back to the app identity', async () => {
+    const { client } = harness([
+      route(`${CHAT_PATH}?`, { status: 200, body: foundBody() }),
+      route(`${CHAT_PATH}/${INSTALLATION_ID}`, { status: 403, body: {} }, { status: 204 }),
+    ]);
+    const result = await client.uninstallFromChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.value.actor, 'application');
+    assert.equal(result.value.delegatedFallbackReason, 'delegated_forbidden');
+  });
+
+  it('a lookup miss is already-absent and touches nothing, delegated or not', async () => {
+    const { client, calls } = harness([
+      route(`${CHAT_PATH}?`, { status: 200, body: { value: [] } }),
+    ]);
+    const result = await client.uninstallFromChat({
+      chatId: CHAT_ID,
+      teamsAppId: TEAMS_APP_ID,
+      delegatedAccessToken: DELEGATED_TOKEN,
+    });
+    assert.equal(result.outcome, 'already-absent');
+    assert.equal(deleteCalls(calls).length, 0);
   });
 });

@@ -3,6 +3,38 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## 0.14.0
+
+Chat installs and removals can run in the signed-in administrator's name.
+Seen on idaria.byte5.net on 2026-12-05: after the kernel removed an agent from
+a group chat with the app's own permissions, Teams wrote "Teresita … removed
+CEO from the chat", naming a chat member who had done nothing.
+
+- The delegated sign-in asks for one more scope,
+  `TeamsAppInstallation.ReadWriteAndConsentForChat` (admin consent required).
+  The publisher app declares it and an adopted app is repaired by merge, as
+  with `Chat.ReadBasic` in 0.8.0. The `…AndConsent` variant is needed because
+  agent packages declare resource-specific permissions; it also covers the
+  removal, so no second scope is requested.
+- `installToChat` and `uninstallFromChat` take an optional
+  `delegatedAccessToken`. With it, the install and the `DELETE` run on that
+  token (the installation lookup stays app-only). A delegated 401, 403, 404 or
+  `ResourceSpecificPermissionsMismatch` falls back to the app-only call of
+  before; a 404 on the delegated `DELETE` retries app-only at once instead of
+  entering the settle loop. Other errors are thrown as before. The result
+  carries `actor` (`'signed-in-user'` or `'application'`) and, after a
+  fallback, `delegatedFallbackReason`. The token is never logged.
+- `getDelegatedSignInStatus` reports `coversChatInstall`; `coversChatInstall`
+  and `CHAT_INSTALL_DELEGATED_SCOPE` are exported.
+- A refresh now asks for the scopes the stored credential already carries,
+  not the current sign-in set. Asking a refresh for a scope the tenant has not
+  consented to fails the exchange (AADSTS65001); without this, installing
+  0.14.0 would have stopped catalog publishing until an admin consented.
+
+Teams naming the signed-in user for a delegated install is what the change is
+for, and it is not documented by Microsoft. Verified against a fake Graph; the
+tenant check needs the new consent and sign-in.
+
 ## 0.13.2
 
 Removing an agent's Teams app could report "already absent" while the app stayed

@@ -44,6 +44,7 @@ import {
 } from './appRegistrationSupport.js';
 import {
   APP_CATALOG_DELEGATED_PERMISSION_ID,
+  CHAT_INSTALL_DELEGATED_PERMISSION_ID,
   CHAT_READ_DELEGATED_PERMISSION_ID,
   GRAPH_RESOURCE_APP_ID,
 } from './delegatedAuth.js';
@@ -122,6 +123,13 @@ export interface PublisherApp {
    * rather than overwriting the collection.
    */
   readonly declaresChatScope: boolean;
+  /**
+   * `true` once the delegated `TeamsAppInstallation.ReadWriteAndConsentForChat`
+   * scope is declared too (0.14.0) — what lets a chat install run as the
+   * signed-in administrator. Repaired by merge exactly like
+   * {@link declaresChatScope}.
+   */
+  readonly declaresChatInstallScope: boolean;
 }
 
 export interface PublisherAppClientOptions {
@@ -168,6 +176,8 @@ function publisherAppBody(displayName: string, uniqueName: string): Record<strin
 export const PUBLISHER_APP_DELEGATED_PERMISSION_IDS: readonly string[] = [
   APP_CATALOG_DELEGATED_PERMISSION_ID,
   CHAT_READ_DELEGATED_PERMISSION_ID,
+  // 0.14.0 — chat install/uninstall as the signed-in administrator.
+  CHAT_INSTALL_DELEGATED_PERMISSION_ID,
 ];
 
 /** The delegated permissions the publisher app declares, as Graph wants them. */
@@ -335,7 +345,12 @@ export class PublisherAppClient {
    * the Graph entry is touched, and within it only our scope is added.
    */
   private async reconcile(app: PublisherApp): Promise<PublisherApp> {
-    if (app.isPublicClient && app.declaresCatalogScope && app.declaresChatScope) {
+    if (
+      app.isPublicClient &&
+      app.declaresCatalogScope &&
+      app.declaresChatScope &&
+      app.declaresChatInstallScope
+    ) {
       return app;
     }
 
@@ -343,6 +358,9 @@ export class PublisherAppClient {
     if (!app.isPublicClient) missing.push('isFallbackPublicClient');
     if (!app.declaresCatalogScope) missing.push('AppCatalog.ReadWrite.All (delegated)');
     if (!app.declaresChatScope) missing.push('Chat.ReadBasic (delegated)');
+    if (!app.declaresChatInstallScope) {
+      missing.push('TeamsAppInstallation.ReadWriteAndConsentForChat (delegated)');
+    }
     this.log(
       `provisioner publisherApp: repairing adopted app '${app.appId}' — ` +
         `missing ${missing.join(', ')}`,
@@ -371,6 +389,7 @@ export class PublisherAppClient {
       isPublicClient: true,
       declaresCatalogScope: true,
       declaresChatScope: true,
+      declaresChatInstallScope: true,
     };
   }
 
@@ -446,6 +465,9 @@ export class PublisherAppClient {
       isPublicClient: body['isFallbackPublicClient'] === true,
       declaresCatalogScope: declaresCatalogScope(body['requiredResourceAccess']),
       declaresChatScope: declaresChatScope(body['requiredResourceAccess']),
+      declaresChatInstallScope: declaresChatInstallScope(
+        body['requiredResourceAccess'],
+      ),
     };
   }
 }
@@ -471,6 +493,14 @@ export function declaresChatScope(requiredResourceAccess: unknown): boolean {
   return declaresDelegatedScope(
     requiredResourceAccess,
     CHAT_READ_DELEGATED_PERMISSION_ID,
+  );
+}
+
+/** Does it declare the delegated chat-install scope (0.14.0)? */
+export function declaresChatInstallScope(requiredResourceAccess: unknown): boolean {
+  return declaresDelegatedScope(
+    requiredResourceAccess,
+    CHAT_INSTALL_DELEGATED_PERMISSION_ID,
   );
 }
 

@@ -441,6 +441,30 @@ When the ARM setup fields are absent, `createBot` returns the typed
 register the Entra app + upload the package; the operator creates the bot
 manually. `canCreateBots` lets callers pre-flight this.
 
+## Chat install actor (since 0.14.0)
+
+Teams writes a system line for every chat install and removal and names an
+actor. With an app-only token there is no user, and Teams named a chat member
+in the field (the chat's creator, as far as can be told). `installToChat` and
+`uninstallFromChat` therefore take an optional `delegatedAccessToken` with the
+delegated `TeamsAppInstallation.ReadWriteAndConsentForChat`:
+
+| Delegated answer | What happens | `actor` | `delegatedFallbackReason` |
+|---|---|---|---|
+| 2xx, 409 / duplicate 400 | done | `signed-in-user` | — |
+| 401 | app-only retry | `application` | `delegated_token_rejected` |
+| 403 | app-only retry | `application` | `delegated_forbidden` |
+| 404 (install, or `DELETE` of a listed installation) | app-only retry | `application` | `chat_not_visible_to_signed_in_user` |
+| 400 `ResourceSpecificPermissionsMismatch` | app-only retry | `application` | `delegated_rsc_consent_refused` |
+| anything else (429 budget, 5xx, bad id) | thrown, no retry | — | — |
+
+No token passed → app-only as before, `actor: 'application'`. The lookup that
+finds the installation id stays app-only; only the write that Teams reports
+runs delegated. The caller owns the token's refresh and persistence; the
+connector never logs or stores it. A refresh asks for the scopes the stored
+credential carries, so a credential from before 0.14.0 keeps refreshing
+without the new consent.
+
 ## Error taxonomy (`src/teamsProvisioner/errors.ts`)
 
 Precedent: `ConsentRequiredError` / `SsoUnavailableError` in `src/graphObo.ts`
