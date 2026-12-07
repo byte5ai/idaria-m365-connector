@@ -587,8 +587,17 @@ export class DelegatedConsentRequiredError extends TeamsProvisionerError {
  *   in again.
  */
 export class DelegatedTokenExpiredError extends TeamsProvisionerError {
+  /** Diagnostic only — for logs and operator copy. Callers decide on
+   *  {@link recoverableByRefresh}, never on this. */
   public readonly reason: 'access-token-expired' | 'refresh-token-invalid';
-  /** `true` when a refresh exchange can fix this without a human. */
+  /**
+   * `true` when a refresh exchange can fix this without a human.
+   *
+   * REQUIRED by the `teamsProvisioner@1` contract (ADR 0403 in the core): set
+   * on every instance, and the ONLY field a caller decides on. Kernels with
+   * ADR 0403 refresh silently on a literal `true` and treat anything else as
+   * "a human signs in again"; they no longer derive it from `reason`.
+   */
   public readonly recoverableByRefresh: boolean;
 
   constructor(

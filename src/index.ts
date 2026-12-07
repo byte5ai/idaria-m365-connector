@@ -127,6 +127,7 @@ export {
   coversCatalogPublish,
   describeSignInStatus,
   isAccessTokenStale,
+  forgetInstructions,
   revokeInstructions,
   PUBLISHER_APP_DISPLAY_NAME,
   PUBLISHER_APP_UNIQUE_NAME_PREFIX,
@@ -257,6 +258,7 @@ export type {
   // Delegated catalog publishing.
   DelegatedAccount,
   DelegatedCatalogUploadResult,
+  DelegatedForgetResult,
   DelegatedRevokeResult,
   DelegatedSignInStatus,
   DelegatedSignedInStatus,

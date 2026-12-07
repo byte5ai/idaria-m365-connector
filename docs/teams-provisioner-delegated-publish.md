@@ -179,6 +179,21 @@ The fallbacks, in order of preference:
 - The **caller owns persistence.** A plugin has no database, so the connector
   takes credentials as parameters and hands renewed ones back. It caches
   nothing and writes nothing.
+- **Signing out is forgetting (since 0.15.0, ADR 0403 in the core).**
+  `forgetLocalDelegatedTokens` is synchronous and makes no network call: it
+  tells the caller to delete its stored token set and returns the
+  admin-consent URL. Nothing is revoked at Microsoft — the tenant's consent
+  stays, and the refresh token stays valid there until it expires. Withdrawing
+  the consent is a manual step in the Entra portal (Enterprise applications →
+  the publisher app → Permissions). `revokeDelegatedSignIn` is the deprecated
+  old name with the same behaviour; it stays on `teamsProvisioner@1`, because
+  kernels before ADR 0403 require it to offer delegated publishing.
+- **`getDelegatedSignInStatus` describes only the token set it is handed.**
+  `signedIn: true` means a credential is stored, not that Microsoft still
+  accepts it.
+- **A device-code flow does not survive a restart of the caller.** The flow
+  handle carries the device code and is kept in memory on purpose; after a
+  restart the admin starts the sign-in again (accepted, byte5ai/idaria-m365-connector#13).
 
 ## Error taxonomy
 
@@ -188,7 +203,7 @@ Three failure modes, three classes, because each has a different remedy:
 | --- | --- | --- |
 | `DelegatedSignInRequiredError` | No delegated token was supplied. | Start the device-code sign-in. |
 | `DelegatedConsentRequiredError` | Signed in, but the tenant has not consented. | Send an admin to `adminConsentUrl`. |
-| `DelegatedTokenExpiredError` | The stored credential stopped working. | `reason: 'access-token-expired'` → refresh (no human). `'refresh-token-invalid'` → sign in again. |
+| `DelegatedTokenExpiredError` | The stored credential stopped working. | `recoverableByRefresh: true` → refresh (no human); `false` → sign in again. The boolean is set on every instance and is the contract (since 0.15.0 stated as required); `reason` (`'access-token-expired'` / `'refresh-token-invalid'`) is diagnostic. |
 | `DeviceCodeFlowError` | The protocol itself failed. | Read `oauthError`; check the publisher app and any Conditional Access policy. |
 
 `authorization_pending`, `expired_token` and `authorization_declined` are **not**

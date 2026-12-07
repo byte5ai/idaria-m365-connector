@@ -271,6 +271,11 @@ Two things worth knowing before rolling this out:
   `{ status: 'declined' }` with an AADSTS code in `reason`. The narrow fix is a
   policy exception for the publisher app.
 
+- **Sign-out forgets, it does not revoke (since 0.15.0).** Call
+  `forgetLocalDelegatedTokens` (the deprecated `revokeDelegatedSignIn` does the
+  same): delete the stored tokens; the tenant's consent stays until an admin
+  removes it in the Entra portal.
+
 Full rationale, the publisher-app shape, the consent paths and the token
 lifecycle: [`docs/teams-provisioner-delegated-publish.md`](docs/teams-provisioner-delegated-publish.md).
 
