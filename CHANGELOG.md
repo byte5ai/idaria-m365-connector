@@ -3,6 +3,22 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## Unreleased
+
+- Builds against `@idaria/plugin-api` from npm (exact `devDependency`
+  1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this
+  repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
+  `../odoo-bot` is gone.
+- **`compat.core` is `>=1.120.0 <2.0`** (was `>=1.78.0`): its lower bound
+  equals that devDependency, and `npm run package` refuses to build when they
+  differ, so the plugin compiles against the oldest host it promises to
+  support. 1.120.0 is the first plugin-api version on npm. The next released
+  version therefore installs only on kernels from v0.273; installed versions
+  keep running. Publish it only after the instances it serves run v0.273 or
+  later (idaria.byte5.net runs v0.267 as of 2026-12-07).
+- No runtime change: built from the same source, `dist/` and the packaged
+  `package.json` are byte-identical to the build against the core checkout.
+
 ## 0.15.0
 
 The delegated sign-out is named for what it does, and `recoverableByRefresh`

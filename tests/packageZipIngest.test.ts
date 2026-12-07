@@ -86,8 +86,9 @@ describe('release artifact against the kernel zip ingest', () => {
 
   it('the ingest mirror states the same sets as the kernel source, where a kernel checkout is present', () => {
     // Without a kernel checkout next to this repo there is nothing to compare
-    // and the mirror stands as written. Locally the sibling `../odoo-bot` is
-    // the kernel this connector is built against.
+    // and the mirror stands as written. The build no longer needs a core
+    // checkout (ADR 0405); a core clone at `../odoo-bot` is optional and only
+    // feeds this comparison.
     const rules = kernelIngestRules(join(pkgRoot, '..', 'odoo-bot', 'middleware', 'src', 'plugins', 'zipExtractor.ts'));
     if (!rules) return;
     const sorted = (list: readonly string[]) => [...list].sort();
