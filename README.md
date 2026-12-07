@@ -158,8 +158,11 @@ runtime. For building and testing it comes from npm as an exact
 `devDependency` ([ADR 0405](https://github.com/byte5ai/idaria/blob/main/docs/adr/0405-sdk-packages-are-published-to-npm-plugins-run-against-the-hosts-copy.md)),
 so `npm ci` is the whole setup; no core checkout is needed. That version must
 equal the lower bound of `compat.core` in `manifest.yaml`: the plugin compiles
-against the oldest host it claims to support. `npm run package` refuses to
-build a ZIP when the two differ. To use a newer host API, raise both together.
+against the oldest host it claims to support. To use a newer host API, raise
+both together. `npm run package` checks this: npm carries `@idaria/plugin-api`
+only from 1.120.0, so while the floor is lower (here 1.78.0) a difference only
+prints a warning; once the floor is 1.120.0 or higher, a difference stops the
+build.
 
 ## Manifest
 
