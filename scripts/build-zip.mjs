@@ -70,6 +70,30 @@ if (manifestVersion !== pkg.version) {
   );
 }
 
+// --- SDK version = compat.core floor (ADR 0405) ----------------------------
+// The plugin compiles against the exact @idaria/plugin-api version in
+// devDependencies. compat.core promises every host from its lower bound on, so
+// the two must be the same version: built against something newer, the plugin
+// could name an export an older promised host does not have.
+const sdkVersion = pkg.devDependencies?.['@idaria/plugin-api'];
+if (!/^\d+\.\d+\.\d+$/.test(sdkVersion ?? '')) {
+  throw new Error(
+    `package.json: devDependencies["@idaria/plugin-api"] must be an exact x.y.z version, got ${JSON.stringify(sdkVersion)}`,
+  );
+}
+const coreRange = manifestText.match(/^compat:\s*\n(?:[ \t]+.*\n)*?[ \t]+core:\s*["']?([^"'\n]+)/m)?.[1];
+const floor = coreRange?.match(/^>=\s*(\d+)\.(\d+)(?:\.(\d+))?(?:\s|$)/);
+if (!floor) {
+  throw new Error(`manifest.yaml: compat.core must start with ">=x.y.z", got ${JSON.stringify(coreRange)}`);
+}
+const floorVersion = `${floor[1]}.${floor[2]}.${floor[3] ?? '0'}`;
+if (floorVersion !== sdkVersion) {
+  throw new Error(
+    `SDK drift: the build uses @idaria/plugin-api ${sdkVersion}, but compat.core promises hosts from ${floorVersion}. ` +
+      'Make them equal (ADR 0405): raise both to use a newer API.',
+  );
+}
+
 // --- stage -----------------------------------------------------------------
 const safeName = pkg.name.replace(/^@/, '').replace(/\//g, '-');
 const outDir = join(pkgRoot, 'out');

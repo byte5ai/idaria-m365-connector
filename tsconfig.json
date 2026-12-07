@@ -18,10 +18,7 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "composite": true,
-    "paths": {
-      "@idaria/plugin-api": ["../odoo-bot/middleware/packages/plugin-api/dist/index.d.ts"]
-    }
+    "composite": true
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]

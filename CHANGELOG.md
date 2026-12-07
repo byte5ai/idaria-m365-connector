@@ -3,6 +3,18 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
+## Unreleased
+
+- Builds against `@idaria/plugin-api` from npm (exact `devDependency`
+  1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this
+  repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
+  `../odoo-bot` is gone.
+- `npm run package` refuses to build when that version differs from the lower
+  bound of `compat.core`: the plugin compiles against the oldest host it
+  promises to support.
+- No runtime change: `dist/` and the packaged `package.json` are byte-identical
+  to the previous build.
+
 ## 0.14.0
 
 Chat installs and removals can run in the signed-in administrator's name.

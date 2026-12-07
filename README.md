@@ -154,14 +154,12 @@ with `422 zip.forbidden_extension` fails here and not after publishing.
 Changes per version: [`CHANGELOG.md`](./CHANGELOG.md).
 
 `@idaria/plugin-api` is a **peer dependency**, provided by the idaria host at
-runtime. It is on no npm registry, so `tsconfig.json` maps it to
-`../odoo-bot/middleware/packages/plugin-api/dist`. `odoo-bot` is the former name
-of the core repository; the sibling is a built checkout of
-[`byte5ai/idaria`](https://github.com/byte5ai/idaria). Create or update it with
-`node scripts/plugin-sdk-setup.mjs --link <parent directory of this checkout>`,
-run from a core checkout. The script keeps the SDK in `~/.idaria/plugin-sdk` and
-links it as `odoo-bot`. Never link it to a directory under `/tmp`: that is empty
-after a reboot.
+runtime. For building and testing it comes from npm as an exact
+`devDependency` ([ADR 0405](https://github.com/byte5ai/idaria/blob/main/docs/adr/0405-sdk-packages-are-published-to-npm-plugins-run-against-the-hosts-copy.md)),
+so `npm ci` is the whole setup; no core checkout is needed. That version must
+equal the lower bound of `compat.core` in `manifest.yaml`: the plugin compiles
+against the oldest host it claims to support. `npm run package` refuses to
+build a ZIP when the two differ. To use a newer host API, raise both together.
 
 ## Manifest
 
