@@ -16,8 +16,31 @@ Versions before 0.9.1 are described in the commit history and in the
   version therefore installs only on kernels from v0.273; installed versions
   keep running. Publish it only after the instances it serves run v0.273 or
   later (idaria.byte5.net runs v0.267 as of 2026-12-07).
-- No runtime change: `dist/` and the packaged `package.json` are byte-identical
-  to the previous build.
+- No runtime change: built from the same source, `dist/` and the packaged
+  `package.json` are byte-identical to the build against the core checkout.
+
+## 0.15.0
+
+The delegated sign-out is named for what it does, and `recoverableByRefresh`
+is contractual (byte5ai/idaria-m365-connector#13, ADR 0403 in the core).
+
+- `teamsProvisioner@1` gains `forgetLocalDelegatedTokens`. It is synchronous
+  and local, like the method it replaces: it tells the caller to delete its
+  stored tokens and returns the admin-consent URL. Nothing is revoked at
+  Microsoft; the tenant's consent stays. The result type is now
+  `DelegatedForgetResult` (same shape), the helper `forgetInstructions`.
+- `revokeDelegatedSignIn`, `DelegatedRevokeResult` and `revokeInstructions`
+  stay as deprecated aliases with the same behaviour. The method is not removed
+  within `teamsProvisioner@1`: kernels before ADR 0403 require it to offer
+  delegated catalog publishing.
+- `DelegatedTokenExpiredError.recoverableByRefresh` is documented as required
+  and as the only field a caller decides on; `reason` is diagnostic. Every
+  version since 0.6.0 already set it; a test now pins both mappings.
+- `getDelegatedSignInStatus` is documented as describing only the token set it
+  is handed.
+- Not changed: a device-code flow still does not survive a restart of the
+  caller (#13 stays open for that). `compat.core` is unchanged; the new
+  connector works on kernels with and without ADR 0403.
 
 ## 0.14.0
 

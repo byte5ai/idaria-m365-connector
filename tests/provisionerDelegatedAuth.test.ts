@@ -415,6 +415,19 @@ describe('DelegatedAuthClient.refresh', () => {
     assert.equal(tokens.refreshToken, 'old-refresh');
   });
 
+  it('sets recoverableByRefresh on every DelegatedTokenExpiredError (contract, ADR 0403)', () => {
+    // Kernels with ADR 0403 decide on this boolean alone and no longer read
+    // `reason`; both reasons must map, and the field must always be a boolean.
+    const expired = new DelegatedTokenExpiredError('access-token-expired');
+    assert.equal(expired.recoverableByRefresh, true);
+    const invalid = new DelegatedTokenExpiredError('refresh-token-invalid');
+    assert.equal(invalid.recoverableByRefresh, false);
+    for (const err of [expired, invalid]) {
+      assert.equal(typeof err.recoverableByRefresh, 'boolean');
+      assert.ok(Object.hasOwn(err, 'recoverableByRefresh'));
+    }
+  });
+
   it('maps invalid_grant to the non-recoverable DelegatedTokenExpiredError', async () => {
     await assert.rejects(
       () =>

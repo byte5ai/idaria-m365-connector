@@ -310,6 +310,9 @@ describe('createTeamsProvisioner — capability assembly', () => {
       'getDelegatedSignInStatus',
       'refreshDelegatedToken',
       'revokeDelegatedSignIn',
+      // The honest name of the sign-out (0.15.0, ADR 0403 in the core). The
+      // old name above stays: kernels before ADR 0403 require it.
+      'forgetLocalDelegatedTokens',
       // Install-target ENUMERATION (0.8.0) — the lists a picker offers so an
       // operator never types a team or chat id by hand.
       'listTeams',
@@ -391,6 +394,25 @@ describe('createTeamsProvisioner — capability assembly', () => {
       provisioner.revokeDelegatedSignIn({}).outcome,
       'not-signed-in',
     );
+    assert.equal(
+      provisioner.forgetLocalDelegatedTokens({}).outcome,
+      'not-signed-in',
+    );
+
+    // With a credential, the new name and the deprecated one answer the same
+    // instruction — still without a network call (trapFetch would throw).
+    const tokens = {
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      scopes: ['AppCatalog.Submit'],
+      clientId: 'publisher-client',
+      tenantId: TENANT,
+    };
+    const forgot = provisioner.forgetLocalDelegatedTokens({ tokens });
+    assert.equal(forgot.outcome, 'discard-stored-tokens');
+    assert.match(forgot.adminConsentUrl ?? '', /^https:\/\//);
+    assert.deepEqual(provisioner.revokeDelegatedSignIn({ tokens }), forgot);
   });
 });
 
@@ -451,7 +473,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/idaria#1779).
     // 0.13.0 — product rename: plugin id `@idaria/integration-microsoft365`.
     // 0.13.1 — chat member names through $batch, wider listing bounds.
-    assert.equal(pkg.version, '0.14.0');
+    assert.equal(pkg.version, '0.15.0');
     assert.ok(
       manifest.includes(`version: "${pkg.version}"`),
       'manifest.yaml must carry the same version as package.json',
