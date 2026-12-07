@@ -807,8 +807,12 @@ export interface DelegatedSignedInStatus {
   readonly adminConsentUrl: string;
 }
 
-/** Outcome of {@link revokeDelegatedSignIn} — see its doc for the honest limits. */
-export interface DelegatedRevokeResult {
+/**
+ * Outcome of `forgetLocalDelegatedTokens` (and its deprecated alias
+ * `revokeDelegatedSignIn`). An INSTRUCTION to the caller, not a report from
+ * Microsoft: nothing is revoked there, the tenant's consent stays.
+ */
+export interface DelegatedForgetResult {
   /**
    * `'discard-stored-tokens'` — there was a credential and the caller must now
    * delete it from its own store; `'not-signed-in'` — nothing to do.
@@ -822,6 +826,9 @@ export interface DelegatedRevokeResult {
   /** One sentence an operator can act on, safe to render verbatim. */
   readonly note: string;
 }
+
+/** @deprecated since 0.15.0 — the old name of {@link DelegatedForgetResult}. */
+export type DelegatedRevokeResult = DelegatedForgetResult;
 
 /** Describe a stored credential without calling anything. Never returns a token. */
 export function describeSignInStatus(
@@ -902,14 +909,14 @@ function coversScope(scopes: readonly string[], wanted: string): boolean {
   });
 }
 
-/** Caller-side revoke instructions. Pure — see the accessor doc for why. */
-export function revokeInstructions(
+/** Caller-side sign-out instructions. Pure — see the accessor doc for why. */
+export function forgetInstructions(
   tokens: DelegatedTokenSet | undefined,
-): DelegatedRevokeResult {
+): DelegatedForgetResult {
   if (tokens === undefined) {
     return {
       outcome: 'not-signed-in',
-      note: 'No delegated credential was stored — nothing to revoke.',
+      note: 'No delegated credential was stored — nothing to forget.',
     };
   }
   return {
@@ -924,6 +931,9 @@ export function revokeInstructions(
       'next sign-in.',
   };
 }
+
+/** @deprecated since 0.15.0 — the old name of {@link forgetInstructions}. */
+export const revokeInstructions = forgetInstructions;
 
 /** Tenant-wide admin-consent URL — public client id only, never a secret. */
 export function adminConsentUrl(tenantId: string, clientId: string): string {

@@ -69,8 +69,8 @@ import {
   DelegatedAuthClient,
   adminConsentUrl,
   describeSignInStatus,
-  revokeInstructions,
-  type DelegatedRevokeResult,
+  forgetInstructions,
+  type DelegatedForgetResult,
   type DelegatedSignInStatus,
   type DelegatedTokenSet,
   type DeviceCodeFlowHandle,
@@ -263,6 +263,10 @@ export interface TeamsProvisionerAccessor {
    * What the stored credential currently is (since 0.6.0). Synchronous and
    * side-effect free — it inspects what the caller passes in and makes no
    * network call, because a status widget must not cost a token round trip.
+   *
+   * It describes ONLY the token set it is handed: `signedIn: true` means a
+   * credential is stored, not that Microsoft still accepts it. That is only
+   * knowable by using it (ADR 0403 in the core).
    */
   getDelegatedSignInStatus(input: {
     /** The persisted token set, or `undefined` when nobody has signed in. */
@@ -279,20 +283,37 @@ export interface TeamsProvisionerAccessor {
   }): Promise<DelegatedTokenSet>;
 
   /**
-   * End the delegated sign-in (since 0.6.0).
+   * End the delegated sign-in locally (since 0.15.0, ADR 0403 in the core).
    *
-   * Honest about its limits: the connector holds no tokens, so revoking is
-   * primarily the caller DISCARDING what it stored — that is what the result
-   * instructs. Server-side revocation is deliberately not attempted here.
-   * Removing the tenant grant needs `DelegatedPermissionGrant.ReadWrite.All`,
-   * which this connector does not have and should not get for one upload; and
-   * deleting the publisher app would reserve its `uniqueName` for 30 days and
-   * lock the tenant out of signing in again (byte5ai/idaria#916). The result
-   * therefore carries the portal URL where an admin can withdraw consent.
+   * SYNCHRONOUS and LOCAL by contract: no network call, nothing changes at
+   * Microsoft. The connector holds no tokens, so signing out is the caller
+   * DISCARDING what it stored — that is what the result instructs. The
+   * tenant's consent for the publisher app stays; the result carries the
+   * portal URL where an admin withdraws it by hand.
+   *
+   * Server-side revocation is deliberately not attempted. Microsoft offers no
+   * per-token revocation; `revokeSignInSessions` would sign the administrator
+   * out of every application, and removing the tenant grant needs
+   * `DelegatedPermissionGrant.ReadWrite.All`, which this connector does not
+   * have and should not get for one upload. Deleting the publisher app would
+   * reserve its `uniqueName` for 30 days and lock the tenant out of signing in
+   * again (byte5ai/idaria#916).
+   */
+  forgetLocalDelegatedTokens(input: {
+    readonly tokens?: DelegatedTokenSet;
+  }): DelegatedForgetResult;
+
+  /**
+   * @deprecated since 0.15.0 — use {@link forgetLocalDelegatedTokens}, which
+   * behaves identically. The name promised a revocation a synchronous call
+   * cannot make. It stays on `teamsProvisioner@1` for that version's whole
+   * life: kernels released before ADR 0403 require it to offer delegated
+   * catalog publishing at all, so dropping it would switch the feature off
+   * there. Removal is a matter for a `teamsProvisioner@2`.
    */
   revokeDelegatedSignIn(input: {
     readonly tokens?: DelegatedTokenSet;
-  }): DelegatedRevokeResult;
+  }): DelegatedForgetResult;
 
   /**
    * Lookup probe for step 4 — resolve an EXISTING catalog app by manifest id
@@ -674,7 +695,10 @@ export function createTeamsProvisioner(
         clientId: input.tokens.clientId,
         scopes: input.tokens.scopes,
       }),
-    revokeDelegatedSignIn: (input) => revokeInstructions(input.tokens),
+    // One implementation, two names (ADR 0403): the old name stays for
+    // kernels that require it.
+    forgetLocalDelegatedTokens: (input) => forgetInstructions(input.tokens),
+    revokeDelegatedSignIn: (input) => forgetInstructions(input.tokens),
     installToTeam: (input) => installs.installToTeam(input),
     uninstallFromTeam: (input) => installs.uninstallFromTeam(input),
     installToChat: (input) => chatInstalls.installToChat(input),
@@ -789,10 +813,12 @@ export {
   coversChatInstall,
   describeSignInStatus,
   isAccessTokenStale,
+  forgetInstructions,
   revokeInstructions,
 } from './delegatedAuth.js';
 export type {
   DelegatedAccount,
+  DelegatedForgetResult,
   DelegatedRevokeResult,
   DelegatedSignInStatus,
   DelegatedSignedInStatus,
