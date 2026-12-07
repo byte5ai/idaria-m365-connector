@@ -17,7 +17,9 @@ identity:
     - "communication"
 
 compat:
-  core: ">=1.78.0 <2.0"
+  # Lower bound = the exact @idaria/plugin-api devDependency (ADR 0405 §8);
+  # 1.120.0 is the first version on npm. `npm run package` checks it.
+  core: ">=1.120.0 <2.0"
   node: ">=20"
 
 lifecycle:

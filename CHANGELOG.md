@@ -9,11 +9,13 @@ Versions before 0.9.1 are described in the commit history and in the
   1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this
   repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
   `../odoo-bot` is gone.
-- `npm run package` checks that this version equals the lower bound of
-  `compat.core` (the plugin compiles against the oldest host it promises to
-  support). npm carries plugin-api only from 1.120.0, so with the current floor
-  of 1.78.0 a difference only warns; once the floor is raised to 1.120.0 or
-  higher, a difference stops the build. `compat.core` is unchanged.
+- **`compat.core` is `>=1.120.0 <2.0`** (was `>=1.78.0`): its lower bound
+  equals that devDependency, and `npm run package` refuses to build when they
+  differ, so the plugin compiles against the oldest host it promises to
+  support. 1.120.0 is the first plugin-api version on npm. The next released
+  version therefore installs only on kernels from v0.273; installed versions
+  keep running. Publish it only after the instances it serves run v0.273 or
+  later (idaria.byte5.net runs v0.267 as of 2026-12-07).
 - No runtime change: `dist/` and the packaged `package.json` are byte-identical
   to the previous build.
 
