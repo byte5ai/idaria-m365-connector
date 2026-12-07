@@ -13,8 +13,8 @@ Versions before 0.9.1 are described in the commit history and in the
   equals that devDependency, and `npm run package` refuses to build when they
   differ, so the plugin compiles against the oldest host it promises to
   support. 1.120.0 is the first plugin-api version on npm. The next released
-  version therefore installs only on kernels from v0.273; installed versions
-  keep running. Publish it only after the instances it serves run v0.273 or
+  version therefore installs only on kernels from v0.271.1; installed versions
+  keep running. Publish it only after the instances it serves run v0.271.1 or
   later (idaria.byte5.net runs v0.267 as of 2026-12-07).
 - No runtime change: built from the same source, `dist/` and the packaged
   `package.json` are byte-identical to the build against the core checkout.
