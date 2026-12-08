@@ -5,6 +5,7 @@ Versions before 0.9.1 are described in the commit history and in the
 
 ## Unreleased
 
+- Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed. No version bump.
 - Builds against `@idaria/plugin-api` from npm (exact `devDependency`
   1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this
   repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
