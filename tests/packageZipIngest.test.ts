@@ -5,7 +5,7 @@
  * writes through a mirror of the kernel's zip ingest rules. A package the
  * kernel refuses is published, offered as the latest version by the Hub, and
  * answers 422 on every install (byte5ai/idaria#2043, rollout defect D1, in
- * the Teams channel). Needs `npm run build` first: the script packages `dist/`.
+ * the Teams channel). The script compiles `dist/` itself from an empty one, so no build is needed first.
  */
 
 import { describe, it } from 'node:test';
@@ -37,10 +37,6 @@ const zipPath = join(pkgRoot, 'out', `${safeName}-${pkgJson.version}.zip`);
 
 describe('release artifact against the kernel zip ingest', () => {
   it('npm run package builds the zip', () => {
-    assert.ok(
-      existsSync(join(pkgRoot, 'dist', 'plugin.js')),
-      'dist/plugin.js is missing: run `npm run build` before `npm test`',
-    );
     const res = spawnSync(process.execPath, [join(pkgRoot, 'scripts', 'build-zip.mjs')], {
       cwd: pkgRoot,
       encoding: 'utf8',
