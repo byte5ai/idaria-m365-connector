@@ -1,5 +1,5 @@
 /**
- * `facilitation.followup` — the only reach a native moderator has into mail
+ * `moderation.followup` — the only reach a native moderator has into mail
  * and calendars (epic byte5ai/idaria#2043, issue #18, kernel spec §5.11).
  *
  * Three operations, each on the configured organiser mailbox and each with
@@ -28,8 +28,8 @@
  */
 
 import type {
-  FACILITATION_FOLLOWUP_SERVICE_NAME as CONTRACT_SERVICE_NAME,
-  FacilitationFollowupService,
+  MODERATION_FOLLOWUP_SERVICE_NAME as CONTRACT_SERVICE_NAME,
+  ModerationFollowupService,
   FollowupGrant,
   FollowupRefusal,
   GrantVerificationService,
@@ -52,10 +52,10 @@ import type {
  * kernel older than 1.55.0 that has no such export. The annotation makes the
  * compiler fail if the contract's name ever differs.
  */
-export const FACILITATION_FOLLOWUP_SERVICE_NAME: typeof CONTRACT_SERVICE_NAME =
-  'facilitation.followup';
+export const MODERATION_FOLLOWUP_SERVICE_NAME: typeof CONTRACT_SERVICE_NAME =
+  'moderation.followup';
 /** Versioned manifest ref of the service above (`provides:`). */
-export const FACILITATION_FOLLOWUP_CAPABILITY = 'facilitation.followup@1';
+export const MODERATION_FOLLOWUP_CAPABILITY = 'moderation.followup@1';
 
 /** Graph is asked for and answers in UTC, so no time zone is ever guessed. */
 const UTC = 'UTC';
@@ -89,7 +89,7 @@ type Prepared<T> =
   | { readonly ready: true; readonly mailbox: string; readonly addresses: readonly string[]; readonly value: T }
   | { readonly ready: false; readonly refusal: FollowupRefusal };
 
-export interface FacilitationFollowupOptions {
+export interface ModerationFollowupOptions {
   readonly organizer: OrganizerMailboxConfig;
   readonly transport: FollowupGraphTransport;
   /**
@@ -108,9 +108,9 @@ export interface FacilitationFollowupOptions {
   readonly log?: (msg: string) => void;
 }
 
-export function createFacilitationFollowupService(
-  opts: FacilitationFollowupOptions,
-): FacilitationFollowupService {
+export function createModerationFollowupService(
+  opts: ModerationFollowupOptions,
+): ModerationFollowupService {
   const grantGate = createGrantGate({
     ...(opts.grantVerification ? { lookup: opts.grantVerification } : {}),
     ...(opts.grantVerificationTimeoutMs !== undefined
@@ -126,7 +126,7 @@ export function createFacilitationFollowupService(
     outcome: string,
   ): void => {
     opts.log?.(
-      `[microsoft365] facilitation.followup op=${operation} facilitation=${loggableId(grant?.facilitationId)} people=${String(people)} outcome=${outcome} grant=${verification}`,
+      `[microsoft365] moderation.followup op=${operation} moderation=${loggableId(grant?.moderationId)} people=${String(people)} outcome=${outcome} grant=${verification}`,
     );
   };
 

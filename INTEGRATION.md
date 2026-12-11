@@ -342,23 +342,23 @@ itself is executed by the wiring unit so parallel W0b units never collide in
 > per REST `appRoleAssignments` zuweisen und den Kernel neu starten —
 > Portal-/CLI-Consent greift manchmal stillschweigend nicht.
 
-## `facilitation.followup` (since 0.9.0)
+## `moderation.followup` (since 0.9.0)
 
 A third service, for native moderators only (epic byte5ai/idaria#2043). The
-contract (`FacilitationFollowupService`, `FollowupGrant`) lives in
+contract (`ModerationFollowupService`, `FollowupGrant`) lives in
 `@idaria/plugin-api` ≥ 1.55.0; this integration is its Microsoft 365 provider.
 
 ```ts
 import {
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
-  type FacilitationFollowupService,
+  MODERATION_FOLLOWUP_SERVICE_NAME,
+  type ModerationFollowupService,
 } from '@idaria/plugin-api';
 
-const followup = ctx.services.get<FacilitationFollowupService>(
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
+const followup = ctx.services.get<ModerationFollowupService>(
+  MODERATION_FOLLOWUP_SERVICE_NAME,
 );
 const result = await followup.sendMail(
-  { facilitationId, allowed },          // the grant, with every call
+  { moderationId, allowed },          // the grant, with every call
   { recipients, subject, body },
 );
 if (result.outcome === 'refused') { /* recipient_not_allowed | not_configured | provider_error */ }
@@ -387,7 +387,7 @@ answer or a kernel without that service comes back as `grant_refused`. A call
 without `grantId` keeps the allow-list as the only check.
 
 Operations, refusals, permissions, consent steps and the manual verification
-checklist: [`docs/facilitation-followup.md`](docs/facilitation-followup.md).
+checklist: [`docs/moderation-followup.md`](docs/moderation-followup.md).
 The Graph calls were checked live at platform level (scoped free/busy, Teams
 invitation, mail accepted); the integration code itself against a fake Graph.
 

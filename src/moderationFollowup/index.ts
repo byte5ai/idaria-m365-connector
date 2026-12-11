@@ -1,15 +1,15 @@
 /**
- * Moderation follow-up service (`facilitation.followup`, byte5ai/idaria#2043).
+ * Moderation follow-up service (`moderation.followup`, byte5ai/idaria#2043).
  * Contract types live in `@idaria/plugin-api`; this is the Microsoft 365
  * provider.
  */
 
 export {
-  createFacilitationFollowupService,
-  FACILITATION_FOLLOWUP_CAPABILITY,
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
+  createModerationFollowupService,
+  MODERATION_FOLLOWUP_CAPABILITY,
+  MODERATION_FOLLOWUP_SERVICE_NAME,
 } from './service.js';
-export type { FacilitationFollowupOptions } from './service.js';
+export type { ModerationFollowupOptions } from './service.js';
 export {
   createGrantGate,
   GRANT_VERIFICATION_SERVICE_NAME,
@@ -17,7 +17,7 @@ export {
 } from './grantVerification.js';
 export type { GrantGate, GrantGateOptions, GrantVerdict } from './grantVerification.js';
 export {
-  FACILITATION_ORGANIZER_MAILBOX_FIELD,
+  MODERATION_ORGANIZER_MAILBOX_FIELD,
   readOrganizerMailbox,
 } from './config.js';
 export type { OrganizerMailboxConfig } from './config.js';

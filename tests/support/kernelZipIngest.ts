@@ -1,5 +1,5 @@
 // The kernel's plugin zip ingest, mirrored (byte5ai/idaria
-// `middleware/src/plugins/zipExtractor.ts`, default plugin-package limits).
+// `kernel/src/plugins/zipExtractor.ts`, default plugin-package limits).
 //
 // Same module as in idaria-channel-teams, whose 0.36.0 shipped a file without
 // an extension and was refused by every kernel with `422

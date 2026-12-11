@@ -1,4 +1,4 @@
-# facilitation.followup@1 — follow-ups for native moderators
+# moderation.followup@1 — follow-ups for native moderators
 
 Since 0.9.0. Issue
 [#18](https://github.com/byte5ai/idaria-m365-connector/issues/18), epic
@@ -10,7 +10,7 @@ byte5ai/idaria#2043, kernel spec §5.11.
 > link (F2) worked, and a mail was accepted (F3). That is verification **at
 > platform level**: the calls were made directly against Graph, not through
 > this integration. The integration's own code is verified against a fake Graph
-> only (`tests/facilitationFollowup.test.ts`). Still open: how the sender shows
+> only (`tests/moderationFollowup.test.ts`). Still open: how the sender shows
 > to a recipient (F3), shared mailboxes (F4), and one end-to-end run through an
 > installed integration. See [Manual verification](#manual-verification-on-a-real-instance).
 
@@ -23,9 +23,9 @@ has into mail and calendars.
 
 | | |
 |---|---|
-| ServiceRegistry key | `facilitation.followup` |
-| Manifest capability | `facilitation.followup@1` |
-| Contract | `FacilitationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
+| ServiceRegistry key | `moderation.followup` |
+| Manifest capability | `moderation.followup@1` |
+| Contract | `ModerationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
 | Consumer | the moderation engine plugin; it passes the grant with every call |
 | Auth | application permissions (client credentials) of the integration app |
 
@@ -134,7 +134,7 @@ Graph; the integration's audit line then shows that outcome next to
 ## What it cannot do
 
 Of a free/busy answer only the availability view is read (see above). The
-transport (`src/facilitationFollowup/transport.ts`) takes an operation
+transport (`src/moderationFollowup/transport.ts`) takes an operation
 name, not a URL, and knows three of them. It has no `GET`, no `PATCH`, no
 `DELETE`, and no path into `/messages`, `/mailFolders`, `/calendarView` or a
 stored event. The delegated clients (`graphObo.ts`, `graphCalendarClient.ts`,
@@ -157,7 +157,7 @@ Set the setup field **Organisator-Postfach für Moderation**
 organises the follow-up meetings. There is no default.
 
 Use a **licensed user mailbox** created for this purpose (for example
-`facilitator@…`), not a person's own. Recipients see this mailbox as the
+`moderator@…`), not a person's own. Recipients see this mailbox as the
 sender, with no "on behalf of" marker, and everything sent is in its Sent
 Items and calendar.
 
@@ -198,17 +198,17 @@ Connect-ExchangeOnline
 New-ServicePrincipal -AppId <app id> -ObjectId <service principal object id> -DisplayName "idaria M365 integration"
 
 # 2. A scope that matches exactly the organiser mailbox (the filter is our example).
-New-ManagementScope -Name "idaria facilitation organiser" `
-  -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'facilitator@contoso.com'"
+New-ManagementScope -Name "idaria moderation organiser" `
+  -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'moderator@contoso.com'"
 
 # 3. The two roles, limited to that scope.
 New-ManagementRoleAssignment -App <app id> -Role "Application Calendars.ReadWrite" `
-  -CustomResourceScope "idaria facilitation organiser"
+  -CustomResourceScope "idaria moderation organiser"
 New-ManagementRoleAssignment -App <app id> -Role "Application Mail.Send" `
-  -CustomResourceScope "idaria facilitation organiser"
+  -CustomResourceScope "idaria moderation organiser"
 
 # 4. Check: in scope for the organiser, not for any other mailbox.
-Test-ServicePrincipalAuthorization -Identity <app id> -Resource facilitator@contoso.com
+Test-ServicePrincipalAuthorization -Identity <app id> -Resource moderator@contoso.com
 Test-ServicePrincipalAuthorization -Identity <app id> -Resource someone.else@contoso.com
 ```
 
@@ -236,10 +236,10 @@ Only if F1 shows every colleague as "availability unknown" there: keep the two
 assignments above and add a second, read-only one for the participants:
 
 ```powershell
-New-ManagementScope -Name "idaria facilitation participants" `
+New-ManagementScope -Name "idaria moderation participants" `
   -RecipientRestrictionFilter "<filter matching the participant group>"
 New-ManagementRoleAssignment -App <app id> -Role "Application Calendars.Read" `
-  -CustomResourceScope "idaria facilitation participants"
+  -CustomResourceScope "idaria moderation participants"
 ```
 
 (An administrative unit can be used as the scope instead.)
@@ -318,7 +318,7 @@ once from a real moderation and confirm alongside:
 - Add an address that is not in the grant to any call: the answer is
   `recipient_not_allowed` naming it, and nobody receives anything from that
   call.
-- The plugin log has one `facilitation.followup op=… outcome=…` line per call,
+- The plugin log has one `moderation.followup op=… outcome=…` line per call,
   with no address and no content.
 
 ## Sources

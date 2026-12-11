@@ -1,5 +1,5 @@
 import type {
-  FacilitationFollowupService,
+  ModerationFollowupService,
   GrantVerificationService,
   PluginContext,
 } from '@idaria/plugin-api';
@@ -13,12 +13,12 @@ import { GraphOboClient } from './graphObo.js';
 import { GraphCalendarClient } from './graphCalendarClient.js';
 import { SlotCache } from './slotCache.js';
 import {
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
+  MODERATION_FOLLOWUP_SERVICE_NAME,
   GRANT_VERIFICATION_SERVICE_NAME,
   createAppOnlyGraphTransport,
-  createFacilitationFollowupService,
+  createModerationFollowupService,
   readOrganizerMailbox,
-} from './facilitationFollowup/index.js';
+} from './moderationFollowup/index.js';
 import {
   TEAMS_PROVISIONER_CAPABILITY,
   TEAMS_PROVISIONER_SERVICE_NAME,
@@ -45,8 +45,8 @@ import {
  *    Azure bot + app package + catalog + team install) for the agent factory
  *    (byte5ai/idaria#863-865).
  *
- * 3. The `facilitation.followup` service (`FacilitationFollowupService` from
- *    `@idaria/plugin-api`, capability `facilitation.followup@1`) — free/busy,
+ * 3. The `moderation.followup` service (`ModerationFollowupService` from
+ *    `@idaria/plugin-api`, capability `moderation.followup@1`) — free/busy,
  *    invitations and protocol mail for native moderators
  *    (byte5ai/idaria#2043), app-only and limited to the people each call's
  *    grant lists. Needs the OPTIONAL setup field
@@ -138,11 +138,11 @@ export async function activate(
         })`,
   );
 
-  // facilitation.followup@1 — its own app-only transport that can only POST
+  // moderation.followup@1 — its own app-only transport that can only POST
   // the three follow-up calls; the delegated calendar clients above are not
   // reused, because a moderator acts for no user.
   const organizer = readOrganizerMailbox(ctx.config);
-  const followup = createFacilitationFollowupService({
+  const followup = createModerationFollowupService({
     organizer,
     transport: createAppOnlyGraphTransport({
       credential: { tenantId, clientId, clientSecret },
@@ -153,15 +153,15 @@ export async function activate(
       ctx.services.get<GrantVerificationService>(GRANT_VERIFICATION_SERVICE_NAME),
     log: (msg) => ctx.log(msg),
   });
-  const disposeFollowup = ctx.services.provide<FacilitationFollowupService>(
-    FACILITATION_FOLLOWUP_SERVICE_NAME,
+  const disposeFollowup = ctx.services.provide<ModerationFollowupService>(
+    MODERATION_FOLLOWUP_SERVICE_NAME,
     followup,
   );
 
   ctx.log(
     organizer.kind === 'configured'
-      ? `[microsoft365] service '${FACILITATION_FOLLOWUP_SERVICE_NAME}' published (organiser mailbox configured)`
-      : `[microsoft365] service '${FACILITATION_FOLLOWUP_SERVICE_NAME}' published, answering not_configured (${organizer.reason})`,
+      ? `[microsoft365] service '${MODERATION_FOLLOWUP_SERVICE_NAME}' published (organiser mailbox configured)`
+      : `[microsoft365] service '${MODERATION_FOLLOWUP_SERVICE_NAME}' published, answering not_configured (${organizer.reason})`,
   );
 
   return {

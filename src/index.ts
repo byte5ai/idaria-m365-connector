@@ -10,10 +10,10 @@
  *   - `TeamsProvisionerAccessor` under `teamsProvisioner` (manifest
  *     capability `teamsProvisioner@1`) — per-agent Teams bot provisioning,
  *     consumed by the kernel agent factory (byte5ai/idaria#863-865).
- *   - `FacilitationFollowupService` (contract in `@idaria/plugin-api`) under
- *     `facilitation.followup` (manifest capability `facilitation.followup@1`)
+ *   - `ModerationFollowupService` (contract in `@idaria/plugin-api`) under
+ *     `moderation.followup` (manifest capability `moderation.followup@1`)
  *     — free/busy, invitations and protocol mail for native moderators
- *     (byte5ai/idaria#2043), see `docs/facilitation-followup.md`.
+ *     (byte5ai/idaria#2043), see `docs/moderation-followup.md`.
  *
  * ⚠️ Error-name pair on this surface: `ConsentRequiredError` (graphObo.ts,
  * delegated calendar flow, thrown when a USER has not consented) vs
@@ -58,25 +58,25 @@ export type {
   MailboxSettings,
 } from './graphCalendarClient.js';
 
-// facilitation.followup@1 — app-only follow-up operations for native
+// moderation.followup@1 — app-only follow-up operations for native
 // moderators (byte5ai/idaria#2043). The service contract itself is exported
 // by `@idaria/plugin-api`.
 export {
-  createFacilitationFollowupService,
+  createModerationFollowupService,
   createAppOnlyGraphTransport,
   readOrganizerMailbox,
-  FACILITATION_ORGANIZER_MAILBOX_FIELD,
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
-  FACILITATION_FOLLOWUP_CAPABILITY,
-} from './facilitationFollowup/index.js';
+  MODERATION_ORGANIZER_MAILBOX_FIELD,
+  MODERATION_FOLLOWUP_SERVICE_NAME,
+  MODERATION_FOLLOWUP_CAPABILITY,
+} from './moderationFollowup/index.js';
 export type {
-  FacilitationFollowupOptions,
+  ModerationFollowupOptions,
   OrganizerMailboxConfig,
   FollowupGraphOperation,
   FollowupGraphRequest,
   FollowupGraphResponse,
   FollowupGraphTransport,
-} from './facilitationFollowup/index.js';
+} from './moderationFollowup/index.js';
 
 export { SlotCache } from './slotCache.js';
 export type { CachedSlot, SlotCacheOptions } from './slotCache.js';

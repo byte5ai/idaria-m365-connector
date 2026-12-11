@@ -3,7 +3,7 @@ schema_version: "1"
 identity:
   id: "@idaria/integration-microsoft365"
   name: "Microsoft 365 Integration"
-  version: "0.15.0"
+  version: "0.16.0"
   kind: "integration"
   domain: "m365"
   description: "Gemeinsamer Microsoft-Graph-Layer (Bot-Framework App-Registration) für alle Microsoft-365-Konsumenten. Stellt den Kernel-Service 'microsoft365.graph' (Microsoft365Accessor) bereit — konsumiert vom Microsoft-Teams-Kanal und den Kalender-Tools."
@@ -18,8 +18,10 @@ identity:
 
 compat:
   # Lower bound = the exact @idaria/plugin-api devDependency (ADR 0405 §8);
-  # 1.120.0 is the first version on npm. `npm run package` checks it.
-  core: ">=1.120.0 <2.0"
+  # `npm run package` checks it. 2.0.0 (0.16.0): the kernel renamed its code
+  # names to the product glossary as a hard cut (byte5ai/idaria#2978) and
+  # refuses a package whose range does not admit plugin-api 2.x.
+  core: ">=2.0.0 <3.0"
   node: ">=20"
 
 lifecycle:
@@ -53,14 +55,14 @@ provides:
   # draft that reads Graph could not declare the service at all.
   - "microsoft365.graph@1"
   - "teamsProvisioner@1"
-  # facilitation.followup@1 (epic byte5ai/idaria#2043) — free/busy, invitations
-  # and protocol mail for native facilitators. Deliberately NOT listed under
+  # moderation.followup@1 (epic byte5ai/idaria#2043) — free/busy, invitations
+  # and protocol mail for native moderators. Deliberately NOT listed under
   # `service_types`: that registry offers services to builder-generated agents,
   # and this one is for the moderation engine only.
-  - "facilitation.followup@1"
+  - "moderation.followup@1"
 
 # grantVerification@1 (byte5ai/idaria#2078, since 0.10.0) — the kernel's word on
-# a kernel-issued grant, asked before every facilitation.followup operation
+# a kernel-issued grant, asked before every moderation.followup operation
 # whose caller states a grant id. Under `optional_requires:` because a kernel
 # before #2078 has no such service and this plugin must still activate there:
 # the lookup then answers `undefined`, a call that states a grant id is
@@ -185,7 +187,7 @@ setup:
       ### 5. Follow-ups for moderators (optional, since 0.9.0)
 
       A native moderator can send the confirmed protocol and schedule the
-      follow-up meetings a group agreed on (`facilitation.followup@1`). It does
+      follow-up meetings a group agreed on (`moderation.followup@1`). It does
       so from ONE mailbox you name in the field **Organisator-Postfach für
       Moderation** — a licensed user mailbox created for this purpose, not a
       person's own (a shared mailbox is unproven). Leave the
@@ -196,7 +198,7 @@ setup:
       (free/busy lookup and creating the invitation) and `Mail.Send` (protocol
       mail). Grant them with Exchange Online **RBAC for Applications**, scoped
       to the organiser mailbox — four PowerShell steps, in
-      `docs/facilitation-followup.md`. Do NOT also grant the same permissions
+      `docs/moderation-followup.md`. Do NOT also grant the same permissions
       in Entra ID: that grant is tenant-wide and would undo the scope. The
       integration itself only ever calls the organiser mailbox and never reads
       mail or calendar contents. Free/busy and the Teams invitation were
@@ -332,7 +334,7 @@ setup:
       ### 5. Follow-ups für Moderatoren (optional, ab 0.9.0)
 
       Ein nativer Moderator kann das bestätigte Protokoll verschicken und die
-      vereinbarten Folgetermine anlegen (`facilitation.followup@1`). Er tut das
+      vereinbarten Folgetermine anlegen (`moderation.followup@1`). Er tut das
       aus GENAU EINEM Postfach, das ihr im Feld **Organisator-Postfach für
       Moderation** angebt — ein eigens angelegtes, lizenziertes
       Benutzerpostfach, nicht das einer Person (ein geteiltes Postfach ist
@@ -343,7 +345,7 @@ setup:
       (Frei/Gebucht und Anlegen der Einladung) und `Mail.Send`
       (Protokoll-Mail). Vergebt sie mit **RBAC for Applications** in Exchange
       Online, beschränkt auf das Organisator-Postfach — vier
-      PowerShell-Schritte, siehe `docs/facilitation-followup.md`. Dieselben
+      PowerShell-Schritte, siehe `docs/moderation-followup.md`. Dieselben
       Berechtigungen NICHT zusätzlich in Entra ID vergeben: diese Vergabe gilt
       tenantweit und hebt die Beschränkung auf. Die Integration selbst ruft
       nur das Organisator-Postfach auf und liest nie Mail- oder
@@ -376,10 +378,12 @@ setup:
       label: "App (Client) Secret"
       help: "Rotierbar im Azure Portal → App Registration → Certificates & secrets."
       required: true
-    # --- facilitation.followup@1: OPTIONAL organiser mailbox ---------------
-    # Key from FACILITATION_ORGANIZER_MAILBOX_FIELD in
-    # src/facilitationFollowup/config.ts. Optional and without a default:
+    # --- moderation.followup@1: OPTIONAL organiser mailbox ---------------
+    # Key from MODERATION_ORGANIZER_MAILBOX_FIELD in
+    # src/moderationFollowup/config.ts. Optional and without a default:
     # absent, the service is still published and answers `not_configured`.
+    # The key keeps its name from before the glossary: it is a stored setup
+    # value of this plugin, and the kernel moves no setup keys of a plugin.
     - key: "facilitation_organizer_mailbox"
       type: "string"
       label: "Organisator-Postfach für Moderation"

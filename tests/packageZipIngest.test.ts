@@ -85,7 +85,7 @@ describe('release artifact against the kernel zip ingest', () => {
     // and the mirror stands as written. The build no longer needs a core
     // checkout (ADR 0405); a kernel clone at `../odoo-bot` is optional and only
     // feeds this comparison.
-    const rules = kernelIngestRules(join(pkgRoot, '..', 'odoo-bot', 'middleware', 'src', 'plugins', 'zipExtractor.ts'));
+    const rules = kernelIngestRules(join(pkgRoot, '..', 'odoo-bot', 'kernel', 'src', 'plugins', 'zipExtractor.ts'));
     if (!rules) return;
     const sorted = (list: readonly string[]) => [...list].sort();
     assert.deepEqual(sorted(rules.extensionAllowlist), sorted(EXTENSION_ALLOWLIST));

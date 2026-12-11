@@ -5,15 +5,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  FACILITATION_FOLLOWUP_CAPABILITY,
-  FACILITATION_FOLLOWUP_SERVICE_NAME,
-  FACILITATION_ORGANIZER_MAILBOX_FIELD,
+  MODERATION_FOLLOWUP_CAPABILITY,
+  MODERATION_FOLLOWUP_SERVICE_NAME,
+  MODERATION_ORGANIZER_MAILBOX_FIELD,
   createAppOnlyGraphTransport,
-  createFacilitationFollowupService,
+  createModerationFollowupService,
   readOrganizerMailbox,
   type OrganizerMailboxConfig,
-} from '../src/facilitationFollowup/index.js';
-import { checkAgainstGrant } from '../src/facilitationFollowup/addresses.js';
+} from '../src/moderationFollowup/index.js';
+import { checkAgainstGrant } from '../src/moderationFollowup/addresses.js';
 
 // The moderation follow-up service against a FAKE Graph. There is no test
 // tenant for this feature: the fake sits at the `fetch` seam, so the real
@@ -33,11 +33,11 @@ import { checkAgainstGrant } from '../src/facilitationFollowup/addresses.js';
 
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const ORGANIZER = 'facilitator@contoso.example';
+const ORGANIZER = 'moderator@contoso.example';
 const ANNA = 'anna@contoso.example';
 const BEN = 'ben@contoso.example';
 const OUTSIDER = 'mallory@elsewhere.example';
-const GRANT = { facilitationId: 'fac-42', allowed: [ANNA, BEN] };
+const GRANT = { moderationId: 'fac-42', allowed: [ANNA, BEN] };
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const ORGANIZER_PATH = `${GRAPH}/users/${encodeURIComponent(ORGANIZER)}`;
 
@@ -87,7 +87,7 @@ function serviceOn(
   organizer: OrganizerMailboxConfig = { kind: 'configured', mailbox: ORGANIZER },
   logs: string[] = [],
 ) {
-  return createFacilitationFollowupService({
+  return createModerationFollowupService({
     organizer,
     transport: createAppOnlyGraphTransport({
       credential: { tenantId: 'tenant', clientId: 'client', clientSecret: 'secret' },
@@ -159,20 +159,20 @@ const scheduleAnswer = {
 
 describe('service identity', () => {
   it('uses the contract service name and a versioned capability', () => {
-    assert.equal(FACILITATION_FOLLOWUP_SERVICE_NAME, 'facilitation.followup');
-    assert.equal(FACILITATION_FOLLOWUP_CAPABILITY, 'facilitation.followup@1');
+    assert.equal(MODERATION_FOLLOWUP_SERVICE_NAME, 'moderation.followup');
+    assert.equal(MODERATION_FOLLOWUP_CAPABILITY, 'moderation.followup@1');
   });
 
   it('the manifest announces the capability and the setup field', () => {
     const manifest = readFileSync(join(pkgRoot, 'manifest.yaml'), 'utf8');
-    assert.ok(manifest.includes(`- "${FACILITATION_FOLLOWUP_CAPABILITY}"`));
+    assert.ok(manifest.includes(`- "${MODERATION_FOLLOWUP_CAPABILITY}"`));
     assert.ok(
-      !manifest.includes(`service: "${FACILITATION_FOLLOWUP_SERVICE_NAME}"`),
+      !manifest.includes(`service: "${MODERATION_FOLLOWUP_SERVICE_NAME}"`),
       'not offered to builder-generated agents through service_types',
     );
     assert.match(
       manifest,
-      new RegExp(`key: "${FACILITATION_ORGANIZER_MAILBOX_FIELD}"[\\s\\S]*?required: false`),
+      new RegExp(`key: "${MODERATION_ORGANIZER_MAILBOX_FIELD}"[\\s\\S]*?required: false`),
     );
   });
 });
@@ -245,7 +245,7 @@ describe('freeBusy', () => {
       }
     }
     assert.deepEqual(logs, [
-      '[microsoft365] facilitation.followup op=freeBusy facilitation=fac-42 people=2 outcome=ok grant=not_asked:no_grant_id',
+      '[microsoft365] moderation.followup op=freeBusy moderation=fac-42 people=2 outcome=ok grant=not_asked:no_grant_id',
     ]);
   });
 
@@ -360,7 +360,7 @@ describe('freeBusy', () => {
       },
     }));
     const result = await serviceOn(graph).freeBusy(
-      { facilitationId: 'fac-42', allowed: people },
+      { moderationId: 'fac-42', allowed: people },
       { attendees: people, from: '2026-11-20T08:00:00Z', to: '2026-11-20T17:00:00Z' },
     );
 
@@ -383,7 +383,7 @@ describe('freeBusy', () => {
         : { status: 429, body: { error: { code: 'ApplicationThrottled', message: 'slow down' } } };
     });
     const result = await serviceOn(graph).freeBusy(
-      { facilitationId: 'fac-42', allowed: people },
+      { moderationId: 'fac-42', allowed: people },
       { attendees: people, from: '2026-11-20T08:00:00Z', to: '2026-11-20T17:00:00Z' },
     );
     assert.equal(result.outcome === 'refused' && result.code, 'provider_error');
@@ -500,7 +500,7 @@ describe('createInvitation', () => {
     assert.deepEqual(result, { outcome: 'created', eventId: 'AAMkAGI=' });
     assert.ok(!('joinUrl' in result), 'no joinUrl key, so the caller can tell');
     assert.deepEqual(logs, [
-      '[microsoft365] facilitation.followup op=createInvitation facilitation=fac-42 people=2 outcome=created_without_join_url grant=not_asked:no_grant_id',
+      '[microsoft365] moderation.followup op=createInvitation moderation=fac-42 people=2 outcome=created_without_join_url grant=not_asked:no_grant_id',
     ]);
   });
 
@@ -566,7 +566,7 @@ describe('sendMail', () => {
       new Response(JSON.stringify({ error: 'invalid_client', client_secret: 'secret' }), {
         status: 401,
       })) as typeof fetch;
-    const service = createFacilitationFollowupService({
+    const service = createModerationFollowupService({
       organizer: { kind: 'configured', mailbox: ORGANIZER },
       transport: createAppOnlyGraphTransport({
         credential: { tenantId: 'tenant', clientId: 'client', clientSecret: 'secret' },
@@ -612,7 +612,7 @@ describe('refusal outside the grant', () => {
   it('an empty grant allows nobody', async () => {
     const graph = fakeGraph(failIfCalled);
     const result = await serviceOn(graph).sendMail(
-      { facilitationId: 'fac-42', allowed: [] },
+      { moderationId: 'fac-42', allowed: [] },
       { recipients: [ANNA], ...mail },
     );
     assert.equal(result.outcome === 'refused' && result.code, 'recipient_not_allowed');
@@ -622,7 +622,7 @@ describe('refusal outside the grant', () => {
     const smuggled = `${ANNA}; ${OUTSIDER}`;
     const named = `Anna <${ANNA}>`;
     const check = checkAgainstGrant(
-      { facilitationId: 'fac-42', allowed: [ANNA, smuggled, named] },
+      { moderationId: 'fac-42', allowed: [ANNA, smuggled, named] },
       [smuggled, named, ANNA],
     );
     assert.deepEqual(check, { allowed: false, rejected: [smuggled, named] });
@@ -642,8 +642,8 @@ describe('refusal outside the grant', () => {
     await service.sendMail(GRANT, { recipients: [ANNA], ...mail });
     await service.sendMail(GRANT, { recipients: [OUTSIDER], ...mail });
     assert.deepEqual(logs, [
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=1 outcome=sent grant=not_asked:no_grant_id',
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=1 outcome=recipient_not_allowed grant=not_asked:no_grant_id',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=1 outcome=sent grant=not_asked:no_grant_id',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=1 outcome=recipient_not_allowed grant=not_asked:no_grant_id',
     ]);
   });
 });
@@ -680,9 +680,9 @@ describe('not_configured', () => {
     const read = (value: unknown) =>
       readOrganizerMailbox({
         get: <T>(key: string) =>
-          (key === FACILITATION_ORGANIZER_MAILBOX_FIELD ? value : undefined) as T | undefined,
+          (key === MODERATION_ORGANIZER_MAILBOX_FIELD ? value : undefined) as T | undefined,
       });
-    assert.deepEqual(read(' Facilitator@Contoso.example '), { kind: 'configured', mailbox: ORGANIZER });
+    assert.deepEqual(read(' Moderator@Contoso.example '), { kind: 'configured', mailbox: ORGANIZER });
     assert.equal(read('').kind, 'not-configured');
     assert.equal(read('   ').kind, 'not-configured');
     assert.equal(read('not-an-address').kind, 'not-configured');
@@ -725,7 +725,7 @@ describe('no request reads message or event contents', () => {
   });
 
   it('the service sources contain no route into messages, folders or stored events', () => {
-    const dir = join(pkgRoot, 'src', 'facilitationFollowup');
+    const dir = join(pkgRoot, 'src', 'moderationFollowup');
     const sources = ['service.ts', 'transport.ts', 'addresses.ts', 'config.ts']
       .map((file) => readFileSync(join(dir, file), 'utf8'))
       .join('\n')

@@ -3,7 +3,34 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
-## Unreleased
+## 0.16.0 — unreleased
+
+### Breaking: the kernel's glossary code names (byte5ai/idaria#2978)
+
+The kernel renamed its code names to the product glossary as a hard cut, with
+plugin-api 2.0.0. This version follows; it does not install on a kernel with
+plugin-api 1.x, and 0.15.x does not install on a kernel with 2.x.
+
+- `compat.core` is `>=2.0.0 <3.0`; the `@idaria/plugin-api` devDependency is
+  2.0.0.
+- The follow-up service is provided as `moderation.followup@1` (was
+  `facilitation.followup@1`), typed by `ModerationFollowupService` and
+  `MODERATION_FOLLOWUP_SERVICE_NAME` of plugin-api. The grant field is
+  `moderationId` (was `facilitationId`), also in the log line
+  (`moderation.followup op=… moderation=…`).
+- Own names follow: `createModerationFollowupService`,
+  `ModerationFollowupOptions`, `MODERATION_FOLLOWUP_CAPABILITY`,
+  `MODERATION_ORGANIZER_MAILBOX_FIELD`, the folder `src/moderationFollowup/`
+  and `docs/moderation-followup.md`.
+- Unchanged on purpose: the setup key `facilitation_organizer_mailbox` (a
+  stored value on installed instances; the kernel moves no setup keys of a
+  plugin), the plugin id, `teamsProvisioner@1`, `microsoft365.graph@1`,
+  `grantVerification@1`, and every Microsoft name (Graph, Bot Framework
+  `/v3/conversations`, Entra, OAuth).
+
+The entries below were written before this cut; where they say
+`facilitation.followup` or `>=1.120.0 <2.0`, the lines above replace them.
+
 
 - Texts use the words of the binding glossary of 2026-12-08 (`docs/terminology.md`
   in byte5ai/idaria): administrator, kernel, integration, moderator and

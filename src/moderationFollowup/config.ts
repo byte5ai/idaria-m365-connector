@@ -11,8 +11,10 @@ import type { ConfigAccessor } from '@idaria/plugin-api';
 
 import { isBareAddress, normaliseAddress } from './addresses.js';
 
-/** Setup-field key: organiser and sender mailbox for moderation follow-ups. */
-export const FACILITATION_ORGANIZER_MAILBOX_FIELD = 'facilitation_organizer_mailbox';
+/** Setup-field key: organiser and sender mailbox for moderation follow-ups.
+ *  The stored key keeps its name from before the glossary (installed instances
+ *  hold a value under it, and the kernel moves no setup keys of a plugin). */
+export const MODERATION_ORGANIZER_MAILBOX_FIELD = 'facilitation_organizer_mailbox';
 
 export type OrganizerMailboxConfig =
   | { readonly kind: 'configured'; readonly mailbox: string }
@@ -22,18 +24,18 @@ export type OrganizerMailboxConfig =
 export function readOrganizerMailbox(
   config: Pick<ConfigAccessor, 'get'>,
 ): OrganizerMailboxConfig {
-  const raw = config.get<unknown>(FACILITATION_ORGANIZER_MAILBOX_FIELD);
+  const raw = config.get<unknown>(MODERATION_ORGANIZER_MAILBOX_FIELD);
   if (typeof raw !== 'string' || raw.trim().length === 0) {
     return {
       kind: 'not-configured',
-      reason: `setup field '${FACILITATION_ORGANIZER_MAILBOX_FIELD}' is empty`,
+      reason: `setup field '${MODERATION_ORGANIZER_MAILBOX_FIELD}' is empty`,
     };
   }
   const mailbox = normaliseAddress(raw);
   if (!isBareAddress(mailbox)) {
     return {
       kind: 'not-configured',
-      reason: `setup field '${FACILITATION_ORGANIZER_MAILBOX_FIELD}' is not a mailbox address`,
+      reason: `setup field '${MODERATION_ORGANIZER_MAILBOX_FIELD}' is not a mailbox address`,
     };
   }
   return { kind: 'configured', mailbox };

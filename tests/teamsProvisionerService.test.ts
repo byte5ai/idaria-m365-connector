@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { FacilitationFollowupService, PluginContext } from '@idaria/plugin-api';
+import type { ModerationFollowupService, PluginContext } from '@idaria/plugin-api';
 
 import { activate } from '../src/plugin.js';
 import * as barrel from '../src/index.js';
@@ -198,20 +198,20 @@ describe('activate() — service registration', () => {
     await handle.close();
   });
 
-  it('publishes facilitation.followup, answering not_configured until a mailbox is set', async () => {
+  it('publishes moderation.followup, answering not_configured until a mailbox is set', async () => {
     const { ctx, provided, logs } = fakeContext();
 
     const handle = await activate(ctx);
-    const followup = provided.get('facilitation.followup') as
-      | FacilitationFollowupService
+    const followup = provided.get('moderation.followup') as
+      | ModerationFollowupService
       | undefined;
     assert.ok(followup, 'published even without the optional setup field');
     const result = await followup.sendMail(
-      { facilitationId: 'fac-1', allowed: ['anna@contoso.example'] },
+      { moderationId: 'fac-1', allowed: ['anna@contoso.example'] },
       { recipients: ['anna@contoso.example'], subject: 'Protocol', body: 'Decisions' },
     );
     assert.equal(result.outcome === 'refused' && result.code, 'not_configured');
-    assert.ok(logs.some((l) => l.includes("'facilitation.followup' published")));
+    assert.ok(logs.some((l) => l.includes("'moderation.followup' published")));
     await handle.close();
   });
 
@@ -226,7 +226,7 @@ describe('activate() — service registration', () => {
       [
         MICROSOFT365_SERVICE_NAME,
         TEAMS_PROVISIONER_SERVICE_NAME,
-        'facilitation.followup',
+        'moderation.followup',
       ].sort(),
     );
   });
@@ -456,7 +456,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.8.2 — installs carry the app's declared resource-specific consent
     //         (`consentedPermissionSet`) in BOTH directions; without it Graph
     //         refuses every install of our seven-RSC packages.
-    // 0.9.0 — `facilitation.followup@1`: free/busy, invitations and protocol
+    // 0.9.0 — `moderation.followup@1`: free/busy, invitations and protocol
     //         mail for native moderators (#18, epic byte5ai/idaria#2043).
     // 0.9.1 — Graph errors arrive whole and structured; the chat listing pages
     //         to the end and reports truncation (byte5ai/idaria#2043 D7, D8).
@@ -473,7 +473,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/idaria#1779).
     // 0.13.0 — product rename: plugin id `@idaria/integration-microsoft365`.
     // 0.13.1 — chat member names through $batch, wider listing bounds.
-    assert.equal(pkg.version, '0.15.0');
+    assert.equal(pkg.version, '0.16.0');
     assert.ok(
       manifest.includes(`version: "${pkg.version}"`),
       'manifest.yaml must carry the same version as package.json',

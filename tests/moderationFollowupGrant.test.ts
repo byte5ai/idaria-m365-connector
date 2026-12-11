@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type {
-  FacilitationFollowupService,
+  ModerationFollowupService,
   GrantVerificationOutcome,
   GrantVerificationRequest,
   GrantVerificationService,
@@ -14,12 +14,12 @@ import type {
 import {
   GRANT_VERIFICATION_SERVICE_NAME,
   createAppOnlyGraphTransport,
-  createFacilitationFollowupService,
-} from '../src/facilitationFollowup/index.js';
+  createModerationFollowupService,
+} from '../src/moderationFollowup/index.js';
 
 // The kernel-issued grant (byte5ai/idaria#2078) against a FAKE kernel service
 // and a fake Graph. The fake kernel follows the order and the wording of
-// `createGrantVerificationService` in the kernel (middleware/src/execution/
+// `createGrantVerificationService` in the kernel (kernel/src/execution/
 // grantService.ts): revoked, scope ended, expired, kill switch, operation not
 // covered, recipient not covered.
 //
@@ -35,12 +35,12 @@ import {
 
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const ORGANIZER = 'facilitator@contoso.example';
+const ORGANIZER = 'moderator@contoso.example';
 const ANNA = 'anna@contoso.example';
 const BEN = 'ben@contoso.example';
 const CARLA = 'carla@contoso.example';
 const GRANT_ID = '0b6f6c1e-5a43-4c6b-9a55-2f1c7a3d9e10';
-const GRANT = { facilitationId: 'fac-42', allowed: [ANNA, BEN], grantId: GRANT_ID };
+const GRANT = { moderationId: 'fac-42', allowed: [ANNA, BEN], grantId: GRANT_ID };
 const WINDOW = { from: '2026-11-20T08:00:00Z', to: '2026-11-20T17:00:00Z' };
 
 type Operation = GrantVerificationRequest['operation'];
@@ -133,7 +133,7 @@ function setUp(
 ) {
   const graph = fakeGraph();
   const logs: string[] = [];
-  const service: FacilitationFollowupService = createFacilitationFollowupService({
+  const service: ModerationFollowupService = createModerationFollowupService({
     organizer: isConfigured
       ? { kind: 'configured', mailbox: ORGANIZER }
       : { kind: 'not-configured', reason: 'setup field is empty' },
@@ -162,7 +162,7 @@ const invitation = (attendees: string[]) => ({
   body: 'As agreed.',
 });
 
-describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
+describe('moderation.followup under a kernel-issued grant (0.10.0)', () => {
   it('live grant: asks the kernel before each of the three operations, then calls Graph', async () => {
     const scheduling = fakeKernel({
       [GRANT_ID]: { kind: 'followup_scheduling', recipients: [ANNA, BEN] },
@@ -186,7 +186,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
       { grantId: GRANT_ID, operation: 'send_mail', recipients: [ANNA] },
     ]);
     assert.deepEqual(b.auditLines(), [
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=1 outcome=sent grant=allowed',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=1 outcome=sent grant=allowed',
     ]);
   });
 
@@ -208,7 +208,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
     assert.equal(t.graph.graphCalls.length, 1, 'only the first send reached Graph');
     assert.equal(
       t.auditLines()[1],
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=1 outcome=grant_refused grant=refused:revoked',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=1 outcome=grant_refused grant=refused:revoked',
     );
   });
 
@@ -276,7 +276,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
     });
     t.untouched();
     assert.deepEqual(t.auditLines(), [
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=2 outcome=grant_refused grant=refused:recipient_not_covered',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=2 outcome=grant_refused grant=refused:recipient_not_covered',
     ]);
   });
 
@@ -310,7 +310,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
     );
     assert.equal(
       t.auditLines()[0],
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=2 outcome=recipient_not_allowed grant=not_asked:refused_locally',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=2 outcome=recipient_not_allowed grant=not_asked:refused_locally',
     );
   });
 
@@ -403,7 +403,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
     const kernel = fakeKernel({});
     const t = setUp(() => kernel.service);
     const answer = await t.service.sendMail(
-      { facilitationId: 'fac-42', allowed: [ANNA], grantId: 7 as unknown as string },
+      { moderationId: 'fac-42', allowed: [ANNA], grantId: 7 as unknown as string },
       mail([ANNA]),
     );
     assert.equal(answer.outcome === 'refused' && answer.code, 'grant_refused');
@@ -424,7 +424,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
   });
 });
 
-describe('facilitation.followup on a kernel without grantVerification', () => {
+describe('moderation.followup on a kernel without grantVerification', () => {
   const NO_SERVICE = {
     outcome: 'refused',
     code: 'grant_refused',
@@ -465,7 +465,7 @@ describe('facilitation.followup on a kernel without grantVerification', () => {
 
   it('caller without a grant id: allow-list only, as before 0.10.0', async () => {
     const t = setUp(() => undefined);
-    const legacy = { facilitationId: 'fac-42', allowed: [ANNA] };
+    const legacy = { moderationId: 'fac-42', allowed: [ANNA] };
     assert.deepEqual(await t.service.sendMail(legacy, mail([ANNA])), { outcome: 'sent' });
     const outside = await t.service.sendMail(legacy, mail([CARLA]));
     assert.equal(outside.outcome === 'refused' && outside.code, 'recipient_not_allowed');
@@ -476,15 +476,15 @@ describe('facilitation.followup on a kernel without grantVerification', () => {
   });
 });
 
-describe('facilitation.followup without a grant id on a kernel with grants', () => {
+describe('moderation.followup without a grant id on a kernel with grants', () => {
   it('the kernel is not asked', async () => {
     const kernel = fakeKernel({});
     const t = setUp(() => kernel.service);
-    const legacy = { facilitationId: 'fac-42', allowed: [ANNA] };
+    const legacy = { moderationId: 'fac-42', allowed: [ANNA] };
     assert.deepEqual(await t.service.sendMail(legacy, mail([ANNA])), { outcome: 'sent' });
     assert.equal(kernel.asked.length, 0);
     assert.deepEqual(t.auditLines(), [
-      '[microsoft365] facilitation.followup op=sendMail facilitation=fac-42 people=1 outcome=sent grant=not_asked:no_grant_id',
+      '[microsoft365] moderation.followup op=sendMail moderation=fac-42 people=1 outcome=sent grant=not_asked:no_grant_id',
     ]);
   });
 });
