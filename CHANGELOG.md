@@ -11,7 +11,10 @@ Versions before 0.9.1 are described in the commit history and in the
   docs, code comments, the setup guide in `manifest.yaml` and messages people
   read; the setup field label is now "Organisator-Postfach für Moderation".
   Code names (`facilitation.followup`, `facilitation_organizer_mailbox`, the
-  plugin name) are unchanged, they follow the kernel. No version bump.
+  plugin id) are unchanged, they follow the kernel. The display name in the
+  manifest is now "Microsoft 365 Integration" (was "Microsoft 365 Connector");
+  the repository name, the package name and the plugin id stay. The setup guide
+  says "idaria Admin" for the administration UI. No version bump.
 - Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed. No version bump.
 - Builds against `@idaria/plugin-api` from npm (exact `devDependency`
   1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this

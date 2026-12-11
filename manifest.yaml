@@ -2,7 +2,7 @@ schema_version: "1"
 
 identity:
   id: "@idaria/integration-microsoft365"
-  name: "Microsoft 365 Connector"
+  name: "Microsoft 365 Integration"
   version: "0.15.0"
   kind: "integration"
   domain: "m365"
@@ -129,7 +129,7 @@ setup:
 
       idaria registers a minimal helper app for this itself (public client, no
       client secret, one delegated permission: `AppCatalog.ReadWrite.All`).
-      Start the sign-in from the idaria UI, open the shown URL, enter the code,
+      Start the sign-in from idaria Admin, open the shown URL, enter the code,
       and approve for your organization. If the sign-in page says approval is
       required, an administrator must first open the consent link idaria displays.
 

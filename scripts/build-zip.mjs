@@ -8,11 +8,11 @@
  *
  * Until now this repository could not produce its own release artifact. The ZIP
  * was cut by `scripts/package-all.mjs` in the `omadia-byte5-plugins` monorepo —
- * which stopped being the source of truth when the connectors were split into
+ * which stopped being the source of truth when the integrations were split into
  * their own repositories. A repo that cannot build its own artifact is a repo
  * whose releases silently keep flowing through a tree nobody edits any more.
  *
- * ## Why it does NOT bundle, unlike the Telegram connector's build-zip
+ * ## Why it does NOT bundle, unlike the Telegram integration's build-zip
  *
  * `idaria-channel-telegram` esbuild-bundles `src/plugin.ts` into a single
  * `dist/plugin.js`, because it pulls in dependencies the idaria host does not

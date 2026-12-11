@@ -79,7 +79,7 @@ Graph client via the service registry.
      `consentedPermissionSet` itself, read back from the published app
      definition; the role is the half a tenant administrator grants.
    - `Team.ReadBasic.All` — since 0.5.0, resolve a team id to its display name
-     (`GET /teams/{id}?$select=id,displayName`) so consumers can show operators
+     (`GET /teams/{id}?$select=id,displayName`) so consumers can show administrators
      a team NAME instead of a GUID. Read-only, and the narrowest scope that
      answers the question. Without it the lookup 403s and consumers fall back
      to the id — nothing else in the chain depends on it.
