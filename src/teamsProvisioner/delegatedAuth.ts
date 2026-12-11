@@ -12,7 +12,7 @@
  * app-only; only the upload rides a user token.
  *
  * WHY DEVICE CODE AND NOT AUTHORIZATION CODE. A redirect flow needs a redirect
- * URI registered in Entra per deployment URL. idaria is self-hosted, every
+ * URI registered in Entra per instance URL. idaria is self-hosted, every
  * instance answers on a different host, and moving an instance would silently
  * break the flow until someone edited the app registration. The device
  * authorization grant (RFC 8628) has no redirect URI at all, so the same
@@ -21,9 +21,9 @@
  * WHY RAW `fetch` AND NOT MSAL. `@azure/msal-node` is available (see
  * `graphObo.ts`), but `acquireTokenByDeviceCode` BLOCKS until the user
  * finishes and reports the user code through a callback. A device-code flow
- * inherently spans two HTTP requests of the operator — "show me the code" and,
+ * inherently spans two HTTP requests of the administrator — "show me the code" and,
  * minutes later, "am I done yet?" — so a blocking call would force the
- * connector to hold flow state in a process-local map. That map dies on every
+ * integration to hold flow state in a process-local map. That map dies on every
  * deploy and does not exist on a second instance, which turns a restart during
  * sign-in into a silent dead end. Talking to `/devicecode` and `/token`
  * directly makes the flow POLLABLE FROM ANY PROCESS: all state lives in the
@@ -59,7 +59,7 @@ export const GRAPH_RESOURCE_APP_ID = '00000003-0000-0000-c000-000000000000';
  * delegated permission for the endpoint: the reference note is explicit that
  * `AppCatalog.Submit` only submits apps FOR REVIEW and cannot publish to the
  * catalog. Publishing needs `AppCatalog.ReadWrite.All` (delegated), which is
- * admin-consent-required — hence the "one admin, once per tenant" design.
+ * admin-consent-required — hence the "one administrator, once per tenant" design.
  */
 export const APP_CATALOG_DELEGATED_SCOPE =
   'https://graph.microsoft.com/AppCatalog.ReadWrite.All';
@@ -72,9 +72,9 @@ export const APP_CATALOG_DELEGATED_PERMISSION_ID =
  * What the device-code sign-in asks for.
  *
  * `offline_access` is load-bearing: without it Entra issues no refresh token
- * and the admin would have to sign in again every hour, which defeats the
+ * and the administrator would have to sign in again every hour, which defeats the
  * whole point. `openid`/`profile` cost no consent and are what makes the
- * result able to say WHICH admin is signed in.
+ * result able to say WHICH administrator is signed in.
  */
 export const DELEGATED_PUBLISH_SCOPES: readonly string[] = [
   APP_CATALOG_DELEGATED_SCOPE,
@@ -172,7 +172,7 @@ export const DELEGATED_SIGN_IN_SCOPES: readonly string[] = [
  *
  * Asking a refresh for a scope the tenant has not consented to fails the whole
  * exchange (AADSTS65001), and that would take catalog publishing down with it
- * the moment a connector that widened {@link DELEGATED_SIGN_IN_SCOPES} is
+ * the moment an integration that widened {@link DELEGATED_SIGN_IN_SCOPES} is
  * installed — before any administrator had a chance to consent. A credential
  * only grows a scope through a NEW sign-in, which is the honest path anyway.
  * A set that names no Graph scope (never seen in the field) falls back to
@@ -226,11 +226,11 @@ const CLIENT_REPLICATION_ERRORS: ReadonlySet<string> = new Set([
  * Opaque continuation token for an in-flight device-code sign-in.
  *
  * SECRET-GRADE — treat it exactly like a password. It carries the RFC 8628
- * `device_code`, and whoever holds that can redeem the token the admin is
+ * `device_code`, and whoever holds that can redeem the token the administrator is
  * about to sign for. Store it the way a secret is stored, never log it, never
  * render it in a UI, and drop it as soon as the flow reaches a terminal state.
  *
- * It is a plain `string` on purpose: the middleware mirrors this contract
+ * It is a plain `string` on purpose: the kernel mirrors this contract
  * structurally rather than importing it, so a branded type would not survive
  * the boundary. Its contents are base64url-encoded JSON — FRAMING, not
  * encryption. It is short-lived (~15 minutes) by protocol design, which bounds
@@ -238,11 +238,11 @@ const CLIENT_REPLICATION_ERRORS: ReadonlySet<string> = new Set([
  */
 export type DeviceCodeFlowHandle = string;
 
-/** What the operator has to be shown to complete the sign-in. */
+/** What the administrator has to be shown to complete the sign-in. */
 export interface DeviceCodeStart {
-  /** SHOW THIS. The code the admin types at {@link verificationUri}. */
+  /** SHOW THIS. The code the administrator types at {@link verificationUri}. */
   readonly userCode: string;
-  /** SHOW THIS. Where the admin enters the code (usually microsoft.com/devicelogin). */
+  /** SHOW THIS. Where the administrator enters the code (usually microsoft.com/devicelogin). */
   readonly verificationUri: string;
   /** Entra's own full instruction sentence, when it sent one. */
   readonly message?: string;
@@ -263,13 +263,13 @@ export interface DeviceCodeStart {
 
 /** Who signed in — best-effort, read from the id_token we were issued. */
 export interface DelegatedAccount {
-  /** `preferred_username`, normally the admin's UPN. */
+  /** `preferred_username`, normally the administrator's UPN. */
   readonly username?: string;
   /** `name` claim — the display name. */
   readonly displayName?: string;
   /** `oid` claim — the user's directory object id. */
   readonly objectId?: string;
-  /** `tid` claim — the tenant the admin signed into. */
+  /** `tid` claim — the tenant the administrator signed into. */
   readonly tenantId?: string;
 }
 
@@ -285,7 +285,7 @@ export interface DelegatedAccount {
 export interface DelegatedTokenSet {
   /** SECRET. Bearer token for the delegated catalog upload. */
   readonly accessToken: string;
-  /** SECRET. Persist this — it is what avoids a second admin sign-in. */
+  /** SECRET. Persist this — it is what avoids a second administrator sign-in. */
   readonly refreshToken: string;
   /** ISO-8601 expiry of {@link accessToken}. */
   readonly expiresAt: string;
@@ -295,7 +295,7 @@ export interface DelegatedTokenSet {
   readonly clientId: string;
   /** Tenant the tokens are valid in. */
   readonly tenantId: string;
-  /** Best-effort identity of the admin who signed in. */
+  /** Best-effort identity of the administrator who signed in. */
   readonly account?: DelegatedAccount;
 }
 
@@ -309,7 +309,7 @@ export type DeviceCodePollResult =
   | DeviceCodeExpired
   | DeviceCodeDeclined;
 
-/** The admin has not finished yet. Poll again after {@link retryAfterSeconds}. */
+/** The administrator has not finished yet. Poll again after {@link retryAfterSeconds}. */
 export interface DeviceCodePending {
   readonly status: 'pending';
   /**
@@ -319,7 +319,7 @@ export interface DeviceCodePending {
   readonly retryAfterSeconds: number;
 }
 
-/** The admin signed in. {@link tokens} must be persisted by the caller. */
+/** The administrator signed in. {@link tokens} must be persisted by the caller. */
 export interface DeviceCodeSucceeded {
   readonly status: 'succeeded';
   readonly tokens: DelegatedTokenSet;
@@ -333,7 +333,7 @@ export interface DeviceCodeExpired {
 }
 
 /**
- * The sign-in did not complete and will not: the admin cancelled, OR the
+ * The sign-in did not complete and will not: the administrator cancelled, OR the
  * tenant refuses this flow.
  *
  * The second case is the one worth reading twice. Microsoft's own guidance is
@@ -346,7 +346,7 @@ export interface DeviceCodeExpired {
  */
 export interface DeviceCodeDeclined {
   readonly status: 'declined';
-  /** Redacted `error_description` — read the AADSTS code before blaming the admin. */
+  /** Redacted `error_description` — read the AADSTS code before blaming the administrator. */
   readonly reason?: string;
 }
 
@@ -408,7 +408,7 @@ export class DelegatedAuthClient {
   /**
    * Phase 1 — `POST /oauth2/v2.0/devicecode`.
    *
-   * Only call this when the operator is actually ready to sign in: the code
+   * Only call this when the administrator is actually ready to sign in: the code
    * expires ~15 minutes from HERE, not from when they get around to it.
    *
    * Retries a small number of times while the login stack still answers
@@ -545,7 +545,7 @@ export class DelegatedAuthClient {
    * not optional bookkeeping: Entra hands out a new refresh token on every
    * exchange and the old one ages out on its own inactivity window, so a
    * caller that keeps writing back the original one eventually forces the
-   * admin to sign in again for no reason. When Entra returns no new refresh
+   * administrator to sign in again for no reason. When Entra returns no new refresh
    * token, the previous one is carried forward unchanged.
    *
    * @throws {DelegatedTokenExpiredError} `'refresh-token-invalid'` when Entra
@@ -740,7 +740,7 @@ export class DelegatedAuthClient {
         'the token response carried no refresh_token — the sign-in did not ' +
           "request 'offline_access', or the tenant's token lifetime policy " +
           'suppresses refresh tokens for this flow. Without one, every catalog ' +
-          'upload would need a fresh admin sign-in',
+          'upload would need a fresh administrator sign-in',
       );
     }
     const expiresInSeconds = numberField(record, 'expires_in') ?? 3600;
@@ -775,7 +775,7 @@ export type DelegatedSignInStatus =
   | DelegatedSignedOutStatus
   | DelegatedSignedInStatus;
 
-/** No credential stored — the operator has to run the device-code flow. */
+/** No credential stored — the administrator has to run the device-code flow. */
 export interface DelegatedSignedOutStatus {
   readonly signedIn: false;
   /** The delegated scopes a sign-in would acquire. */
@@ -801,9 +801,9 @@ export interface DelegatedSignedInStatus {
   /** Publisher app the credential belongs to. */
   readonly clientId: string;
   readonly tenantId: string;
-  /** Which admin signed in, when the id_token said so. */
+  /** Which administrator signed in, when the id_token said so. */
   readonly account?: DelegatedAccount;
-  /** Where an admin can withdraw the tenant grant. */
+  /** Where an administrator can withdraw the tenant grant. */
   readonly adminConsentUrl: string;
 }
 
@@ -819,11 +819,11 @@ export interface DelegatedForgetResult {
    */
   readonly outcome: 'discard-stored-tokens' | 'not-signed-in';
   /**
-   * Portal location where an admin withdraws the tenant-wide consent. Present
+   * Portal location where an administrator withdraws the tenant-wide consent. Present
    * only when a credential existed, since it names the publisher app.
    */
   readonly adminConsentUrl?: string;
-  /** One sentence an operator can act on, safe to render verbatim. */
+  /** One sentence an administrator can act on, safe to render verbatim. */
   readonly note: string;
 }
 
@@ -923,7 +923,7 @@ export function forgetInstructions(
     outcome: 'discard-stored-tokens',
     adminConsentUrl: adminConsentUrl(tokens.tenantId, tokens.clientId),
     note:
-      'Delete the stored access and refresh tokens now. The connector holds no ' +
+      'Delete the stored access and refresh tokens now. The integration holds no ' +
       'copy, so discarding them ends this sign-in. To also withdraw the ' +
       "tenant's consent, remove the publisher app under Microsoft Entra ID → " +
       'Enterprise applications → Permissions; leave the app registration itself ' +
@@ -1080,7 +1080,7 @@ function indicatesMissingConsent(json: unknown, text: string): boolean {
     stringField(record, 'suberror') ??
     text
   ).toUpperCase();
-  // AADSTS65001 = no consent on record; AADSTS90094 = the scope needs an admin.
+  // AADSTS65001 = no consent on record; AADSTS90094 = the scope needs an administrator.
   return description.includes('AADSTS65001') || description.includes('AADSTS90094');
 }
 
@@ -1089,7 +1089,7 @@ function indicatesMissingConsent(json: unknown, text: string): boolean {
  *
  * Reading OUR OWN id_token's payload for display is the intended use; this
  * deliberately does NOT validate a signature and the result is never used for
- * an authorization decision — it exists so an operator can see WHICH admin the
+ * an authorization decision — it exists so an administrator can see WHICH administrator the
  * stored credential belongs to. Any parse failure yields `undefined`: a
  * cosmetic field must never fail a sign-in.
  */

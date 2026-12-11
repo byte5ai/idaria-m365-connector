@@ -15,7 +15,7 @@ import {
 } from '../src/facilitationFollowup/index.js';
 import { checkAgainstGrant } from '../src/facilitationFollowup/addresses.js';
 
-// The facilitation follow-up service against a FAKE Graph. There is no test
+// The moderation follow-up service against a FAKE Graph. There is no test
 // tenant for this feature: the fake sits at the `fetch` seam, so the real
 // transport, its URLs and its headers are what gets exercised, and the request
 // and response shapes follow the Graph v1.0 reference for

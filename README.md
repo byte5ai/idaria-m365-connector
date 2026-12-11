@@ -6,7 +6,7 @@
 
 A **Microsoft 365** integration for [idaria](https://github.com/byte5ai/idaria).
 It publishes the `microsoft365.graph` service (`Microsoft365Accessor`) to the
-service registry, consumed by the Teams channel and calendar-related tools.
+service registry, consumed by the Microsoft Teams channel and calendar-related tools.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/built%20with-TypeScript-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -24,11 +24,11 @@ service registry, consumed by the Teams channel and calendar-related tools.
 | Graph calls | `@microsoft/microsoft-graph-client`, wrapped by `graphClient.ts` / `graphCalendarClient.ts` |
 | Caching | `slotCache.ts` — short-lived cache for calendar free/busy slot lookups |
 | Service surface | `accessor.ts` exposes `Microsoft365Accessor`, registered as the `microsoft365.graph` service |
-| Facilitation follow-ups | `facilitationFollowup/` — app-only free/busy, invitations and protocol mail, published as `facilitation.followup` |
+| Moderation follow-ups | `facilitationFollowup/` — app-only free/busy, invitations and protocol mail, published as `facilitation.followup` |
 | Entry point | `plugin.ts` → bundled to `dist/plugin.js` on `npm run build` |
 
 This package has no user-facing tools of its own — it is implicitly installed
-whenever a Microsoft 365 consumer (the Teams channel, calendar agents, and
+whenever a Microsoft 365 consumer (the Microsoft Teams channel, calendar agents, and
 eventually Mail/OneDrive integrations) is installed, and provides the shared
 Graph client via the service registry.
 
@@ -69,15 +69,15 @@ Graph client via the service registry.
      catalog upload this verb DOES support application permissions — no
      device-code sign-in, and it is not a Teams protected API. Not the
      `…SelfForChat.All` variant, which only lets an app install *itself*.
-     Needed only for chat installs; team-only deployments can skip it.
+     Needed only for chat installs; team-only instances can skip it.
    - `TeamsAppInstallation.ReadWriteAndConsentForTeam.All` and
      `TeamsAppInstallation.ReadWriteAndConsentForChat.All` — required in
      practice since 0.8.2. The generated app packages declare seven
      resource-specific permissions, and the two plain roles above may not
      consent to them: without these, an install answers **400
-     `ResourceSpecificPermissionsMismatch`**. The connector sends the matching
+     `ResourceSpecificPermissionsMismatch`**. The integration sends the matching
      `consentedPermissionSet` itself, read back from the published app
-     definition; the role is the half a tenant admin grants.
+     definition; the role is the half a tenant administrator grants.
    - `Team.ReadBasic.All` — since 0.5.0, resolve a team id to its display name
      (`GET /teams/{id}?$select=id,displayName`) so consumers can show operators
      a team NAME instead of a GUID. Read-only, and the narrowest scope that
@@ -86,7 +86,7 @@ Graph client via the service registry.
 
 This is the app-only (client-credentials) flow: no interactive user sign-in;
 access is tenant-wide within the granted permissions. The same app
-registration is reused by the Teams channel plugin.
+registration is reused by the Microsoft Teams channel plugin.
 
 ### Renewed admin consent
 
@@ -102,7 +102,7 @@ Two field-tested gotchas:
   `az ad app permission admin-consent`: the command succeeds, Graph keeps
   answering `403`). In that case grant the app roles directly via REST
   `appRoleAssignments`, one call per missing permission — on the
-  **connector's own** service principal:
+  **integration's own** service principal:
 
   ```
   POST /servicePrincipals/{connector-sp-object-id}/appRoleAssignments
@@ -119,15 +119,15 @@ Two field-tested gotchas:
   Verify with `GET
   /servicePrincipals/{connector-sp-object-id}/appRoleAssignments`.
 - **Restart after consent.** Acquired tokens are cached; newly consented
-  roles only appear in a *fresh* token. Restart the middleware (or wait for
+  roles only appear in a *fresh* token. Restart the kernel (or wait for
   token expiry) after granting consent, otherwise the `403`s persist even
   though consent is in place.
 
-## Follow-ups for native facilitators (since 0.9.0)
+## Follow-ups for native moderators (since 0.9.0)
 
-The connector also publishes `facilitation.followup` (capability
+The integration also publishes `facilitation.followup` (capability
 `facilitation.followup@1`): free/busy as busy intervals only, event
-invitations, and protocol mail, for the people a facilitation's grant lists
+invitations, and protocol mail, for the people a moderation's grant lists
 and nobody else. It runs app-only from one organiser mailbox you set in the
 optional setup field `facilitation_organizer_mailbox` and never reads mailbox
 or calendar contents. An administrator has to grant `Calendars.ReadWrite` and
@@ -135,7 +135,7 @@ or calendar contents. An administrator has to grant `Calendars.ReadWrite` and
 scoped to that mailbox and not in Entra ID as well. The steps and the owner
 checklist are in [`docs/facilitation-followup.md`](docs/facilitation-followup.md).
 The three Graph calls were checked live at platform level with such a scope;
-the connector's own code is verified against a fake Graph.
+the integration's own code is verified against a fake Graph.
 
 ## Build & install
 
@@ -156,7 +156,7 @@ Changes per version: [`CHANGELOG.md`](./CHANGELOG.md).
 `@idaria/plugin-api` is a **peer dependency**, provided by the idaria host at
 runtime. For building and testing it comes from npm as an exact
 `devDependency` ([ADR 0405](https://github.com/byte5ai/idaria/blob/main/docs/adr/0405-sdk-packages-are-published-to-npm-plugins-run-against-the-hosts-copy.md)),
-so `npm ci` is the whole setup; no core checkout is needed. That version must
+so `npm ci` is the whole setup; no kernel checkout is needed. That version must
 equal the lower bound of `compat.core` in `manifest.yaml`: the plugin compiles
 against the oldest host it claims to support. `npm run package` refuses to
 build a ZIP when the two differ. To use a newer host API, raise both together.

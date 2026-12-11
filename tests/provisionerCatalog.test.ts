@@ -347,9 +347,9 @@ describe('CatalogUploadClient.uploadToCatalog', () => {
 
   it('maps 403 to DelegatedConsentRequiredError, not the app-only ConsentMissingError', async () => {
     // Since 0.6.0 this call carries a USER token, so a 403 can no longer mean
-    // "the connector app is missing an app role" — it means the tenant never
+    // "the integration app is missing an app role" — it means the tenant never
     // consented to the delegated scope on the PUBLISHER app. Reporting the
-    // app-only error here would send an operator to fix the wrong registration
+    // app-only error here would send an administrator to fix the wrong registration
     // (byte5ai/idaria#924).
     const { client } = harness([
       route(UPLOAD_URL_MATCH, {

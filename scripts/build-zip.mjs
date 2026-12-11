@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * build-zip.mjs — stage the built connector into an uploadable ZIP.
+ * build-zip.mjs — stage the built integration into an uploadable ZIP.
  *
  *     npm run package                      # → out/<id>-<version>.zip
  *
@@ -16,10 +16,10 @@
  *
  * `idaria-channel-telegram` esbuild-bundles `src/plugin.ts` into a single
  * `dist/plugin.js`, because it pulls in dependencies the idaria host does not
- * ship. This connector deliberately keeps plain `tsc` output and ships `dist/`
+ * ship. This integration deliberately keeps plain `tsc` output and ships `dist/`
  * as-is: its Graph calls go through the host's own `fetch`, and every
  * previously published `@idaria/integration-microsoft365` release shipped this
- * way. Bundling would change dependency resolution for a connector that has
+ * way. Bundling would change dependency resolution for an integration that has
  * been installed in production for months, which is not something a packaging
  * script should decide.
  *
@@ -29,7 +29,7 @@
  * `dist/` directly — no wrapping `<id>-<version>-package/` directory. Verified
  * against the live 0.2.3 artifact. The Telegram script nests its payload one
  * level deeper; the two shapes are not interchangeable, so this one is pinned
- * to what the hub has always received from this connector.
+ * to what the idaria Hub has always received from this integration.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -53,7 +53,7 @@ if (!pkg.name || !pkg.version) {
 }
 
 // --- version drift guard ---------------------------------------------------
-// The version lives in two files and the hub reads the MANIFEST, not
+// The version lives in two files and the idaria Hub reads the MANIFEST, not
 // package.json. When they disagree, the published artifact carries a different
 // version than the repository believes it cut — which is how a release ends up
 // unattributable to a commit. Measured drift of exactly this kind is why the
@@ -66,7 +66,7 @@ if (!manifestVersion) {
 if (manifestVersion !== pkg.version) {
   throw new Error(
     `version drift: package.json says ${pkg.version}, manifest.yaml says ${manifestVersion}. ` +
-      'The hub reads the manifest — bump both.',
+      'The idaria Hub reads the manifest — bump both.',
   );
 }
 
@@ -129,7 +129,7 @@ for (const rel of REQUIRED_FILES) {
 // --- package.json, without devDependencies ---------------------------------
 // devDependencies are meaningless inside a published artifact — nothing ever
 // installs them from a plugin ZIP — and a `file:` devDependency would embed
-// one machine's directory layout in a public artifact. Every artifact the hub holds today was cut
+// one machine's directory layout in a public artifact. Every artifact the idaria Hub holds today was cut
 // from the monorepo, whose package.json carried no devDependencies at all — so
 // stripping keeps the output matching what has always been published instead
 // of silently changing it on the first release cut from this repo.

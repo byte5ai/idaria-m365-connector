@@ -144,7 +144,7 @@ export interface BotServiceClientOptions {
 /**
  * Create/enable, probe and roll back Azure Bot resources via ARM REST — the
  * Azure-bot step of the chain. One step client per provisioner; ordering
- * across chain steps stays middleware-side (agent factory,
+ * across chain steps stays kernel-side (agent factory,
  * byte5ai/idaria#863-865).
  */
 export class BotServiceClient {
@@ -470,7 +470,7 @@ function requireNonEmpty(value: string, field: string): string {
  * late, opaque failure this module exists to prevent.
  *
  * Callers compose the handle; this is the boundary that proves the
- * composition is expressible. See `buildBotHandle` in the middleware job
+ * composition is expressible. See `buildBotHandle` in the kernel job
  * runner for the naming convention itself.
  */
 function requireBotName(botName: string): string {

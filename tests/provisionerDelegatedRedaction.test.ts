@@ -136,7 +136,7 @@ describe('redactSecrets scrubs every credential shape', () => {
   });
 
   it('keeps the user_code readable — it exists to be displayed', () => {
-    // Redacting the one value the operator has to type would break the flow
+    // Redacting the one value the administrator has to type would break the flow
     // this whole module exists to run.
     const redacted = redactSecrets('{"user_code":"BXTM4NCD","interval":5}');
     assert.ok(redacted.includes('BXTM4NCD'), redacted);

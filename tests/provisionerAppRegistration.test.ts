@@ -962,9 +962,9 @@ describe('createAppRegistration — superseded credentials on adoption (#916)', 
 
 // byte5ai/idaria#2043, rollout defect D22. A fresh provisioning created the
 // registration, and 8 seconds later a follow-up write on it answered 403. The
-// connector reported `consent_missing` for Application.ReadWrite.OwnedBy, the
+// integration reported `consent_missing` for Application.ReadWrite.OwnedBy, the
 // permission it had just created the registration with, and the page sent the
-// operator to a tenant administrator. The identical re-run succeeded.
+// administrator to a tenant administrator. The identical re-run succeeded.
 describe('a 403 on a follow-up write to a fresh registration is replication (0.9.3)', () => {
   const REFUSED = {
     status: 403,

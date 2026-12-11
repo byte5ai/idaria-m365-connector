@@ -12,7 +12,7 @@
  * 2. **The recycle bin.** A deleted application is SOFT-deleted and its
  *    `uniqueName` stays reserved for {@link DELETED_ITEM_RETENTION_DAYS} days
  *    while the object is invisible in `GET /applications`. That is why an
- *    operator saw "already exists" for an app they could not find anywhere.
+ *    administrator saw "already exists" for an app they could not find anywhere.
  *    {@link lookUpDeletedApplication} makes that state observable and
  *    {@link purgeDeletedApplication} ends it. {@link restoreDeletedApplication}
  *    is used for the publisher app only: an agent's own registration is never
@@ -395,7 +395,7 @@ function parseDeletedApplication(item: unknown): DeletedApplication | undefined 
  * and it is the only recovery that keeps the identity intact. (A permanent
  * delete of the recycle-bin entry also frees the name, verified against a
  * live tenant, but it destroys the app and its appId along with it — the
- * operator's escape hatch, not the provisioner's.)
+ * administrator's escape hatch, not the provisioner's.)
  *
  * Throws on failure; the caller turns that into the explanatory
  * `UniqueNameReservedError`.

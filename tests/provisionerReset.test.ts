@@ -32,7 +32,7 @@ import { ProvisioningHttp } from '../src/teamsProvisioner/http.js';
 //     takes the directory object id, not the appId every other rollback step
 //     is keyed by. Both are GUIDs, so the wrong one does not fail loudly: it
 //     404s exactly like an entry that was genuinely purged. Reporting that as
-//     "already absent" would tell an operator the uniqueName is free while its
+//     "already absent" would tell an administrator the uniqueName is free while its
 //     30-day reservation still stands — the confusion that cost a slug a month
 //     in byte5ai/idaria#916. The guard is tested here explicitly;
 //
@@ -382,7 +382,7 @@ describe('CatalogUploadClient.removeFromCatalog', () => {
       route(`/appCatalogs/teamsApps/${TEAMS_APP_ID}`, { status: 204 }),
     ]);
     // A credential minted for publishing (pre-0.8.0, no chat scope) removes
-    // just fine. Unlike listChats, this costs the operator no second sign-in.
+    // just fine. Unlike listChats, this costs the administrator no second sign-in.
     const publishOnly = tokens({ scopes: ['AppCatalog.ReadWrite.All'] });
     assert.deepEqual(
       await client.removeFromCatalog({

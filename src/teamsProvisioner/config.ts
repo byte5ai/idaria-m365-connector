@@ -20,7 +20,7 @@
  *   still publish the capability when ARM is unconfigured.
  * - 'reuse app': the dedicated ARM service principal
  *   ({@link AZURE_SP_CLIENT_ID_FIELD} / {@link AZURE_SP_CLIENT_SECRET_FIELD})
- *   may be omitted entirely; the connector's own Bot-Framework app
+ *   may be omitted entirely; the integration's own Bot-Framework app
  *   (`microsoft_app_id` / `microsoft_app_password`) is then reused for ARM —
  *   the caller passes those already-required values in as
  *   {@link ReuseAppCredential}. A HALF-configured dedicated SP (id without

@@ -9,10 +9,10 @@
  *     `ctx.services.get<Microsoft365Accessor>('microsoft365.graph')`.
  *   - `TeamsProvisionerAccessor` under `teamsProvisioner` (manifest
  *     capability `teamsProvisioner@1`) — per-agent Teams bot provisioning,
- *     consumed by the middleware agent factory (byte5ai/idaria#863-865).
+ *     consumed by the kernel agent factory (byte5ai/idaria#863-865).
  *   - `FacilitationFollowupService` (contract in `@idaria/plugin-api`) under
  *     `facilitation.followup` (manifest capability `facilitation.followup@1`)
- *     — free/busy, invitations and protocol mail for native facilitators
+ *     — free/busy, invitations and protocol mail for native moderators
  *     (byte5ai/idaria#2043), see `docs/facilitation-followup.md`.
  *
  * ⚠️ Error-name pair on this surface: `ConsentRequiredError` (graphObo.ts,
@@ -59,7 +59,7 @@ export type {
 } from './graphCalendarClient.js';
 
 // facilitation.followup@1 — app-only follow-up operations for native
-// facilitators (byte5ai/idaria#2043). The service contract itself is exported
+// moderators (byte5ai/idaria#2043). The service contract itself is exported
 // by `@idaria/plugin-api`.
 export {
   createFacilitationFollowupService,
@@ -134,9 +134,9 @@ export {
   publisherAppUniqueName,
   redactSecrets,
   // Install-target enumeration + reset primitives (0.8.0). listTeams runs on
-  // the app role Team.ReadBasic.All the connector already has; listChats is
+  // the app role Team.ReadBasic.All the integration already has; listChats is
   // DELEGATED because Graph offers no tenant-wide app-only route for chats,
-  // and its Chat.ReadBasic scope means one more admin sign-in.
+  // and its Chat.ReadBasic scope means one more administrator sign-in.
   TEAM_LIST_SCOPE,
   CHAT_READ_DELEGATED_SCOPE,
   CHAT_INSTALL_DELEGATED_SCOPE,

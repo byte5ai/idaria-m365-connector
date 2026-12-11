@@ -3,9 +3,9 @@
  *
  * Runs the real `npm run package` script and pushes every entry of the zip it
  * writes through a mirror of the kernel's zip ingest rules. A package the
- * kernel refuses is published, offered as the latest version by the Hub, and
+ * kernel refuses is published, offered as the latest version by the idaria Hub, and
  * answers 422 on every install (byte5ai/idaria#2043, rollout defect D1, in
- * the Teams channel). The script compiles `dist/` itself from an empty one, so no build is needed first.
+ * the Microsoft Teams channel). The script compiles `dist/` itself from an empty one, so no build is needed first.
  */
 
 import { describe, it } from 'node:test';
@@ -83,7 +83,7 @@ describe('release artifact against the kernel zip ingest', () => {
   it('the ingest mirror states the same sets as the kernel source, where a kernel checkout is present', () => {
     // Without a kernel checkout next to this repo there is nothing to compare
     // and the mirror stands as written. The build no longer needs a core
-    // checkout (ADR 0405); a core clone at `../odoo-bot` is optional and only
+    // checkout (ADR 0405); a kernel clone at `../odoo-bot` is optional and only
     // feeds this comparison.
     const rules = kernelIngestRules(join(pkgRoot, '..', 'odoo-bot', 'middleware', 'src', 'plugins', 'zipExtractor.ts'));
     if (!rules) return;

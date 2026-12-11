@@ -47,7 +47,7 @@ import {
  *
  * 3. The `facilitation.followup` service (`FacilitationFollowupService` from
  *    `@idaria/plugin-api`, capability `facilitation.followup@1`) — free/busy,
- *    invitations and protocol mail for native facilitators
+ *    invitations and protocol mail for native moderators
  *    (byte5ai/idaria#2043), app-only and limited to the people each call's
  *    grant lists. Needs the OPTIONAL setup field
  *    `facilitation_organizer_mailbox`; without it the service is still
@@ -140,7 +140,7 @@ export async function activate(
 
   // facilitation.followup@1 — its own app-only transport that can only POST
   // the three follow-up calls; the delegated calendar clients above are not
-  // reused, because a facilitator acts for no user.
+  // reused, because a moderator acts for no user.
   const organizer = readOrganizerMailbox(ctx.config);
   const followup = createFacilitationFollowupService({
     organizer,

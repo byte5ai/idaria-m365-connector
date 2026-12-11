@@ -1,4 +1,4 @@
-# facilitation.followup@1 — follow-ups for native facilitators
+# facilitation.followup@1 — follow-ups for native moderators
 
 Since 0.9.0. Issue
 [#18](https://github.com/byte5ai/idaria-m365-connector/issues/18), epic
@@ -9,14 +9,14 @@ byte5ai/idaria#2043, kernel spec §5.11.
 > mailbox: free/busy for colleagues (F1) and an online-meeting event with join
 > link (F2) worked, and a mail was accepted (F3). That is verification **at
 > platform level**: the calls were made directly against Graph, not through
-> this connector. The connector's own code is verified against a fake Graph
+> this integration. The integration's own code is verified against a fake Graph
 > only (`tests/facilitationFollowup.test.ts`). Still open: how the sender shows
 > to a recipient (F3), shared mailboxes (F4), and one end-to-end run through an
-> installed connector. See [Manual verification](#manual-verification-on-a-real-instance).
+> installed integration. See [Manual verification](#manual-verification-on-a-real-instance).
 
 ## What it is
 
-A native facilitator holds no business capabilities. After a facilitation
+A native moderator holds no business capabilities. After a moderation
 closes it still has to do two things: send the confirmed protocol, and schedule
 the follow-up meetings the group agreed on. This service is the only reach it
 has into mail and calendars.
@@ -26,8 +26,8 @@ has into mail and calendars.
 | ServiceRegistry key | `facilitation.followup` |
 | Manifest capability | `facilitation.followup@1` |
 | Contract | `FacilitationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
-| Consumer | the facilitation engine plugin; it passes the grant with every call |
-| Auth | application permissions (client credentials) of the connector app |
+| Consumer | the moderation engine plugin; it passes the grant with every call |
+| Auth | application permissions (client credentials) of the integration app |
 
 It is not listed under `service_types`, so builder-generated agents are not
 offered it.
@@ -101,30 +101,30 @@ endpoint:
 | `recipient_not_allowed` | At least one attendee or recipient is not in `grant.allowed`. The whole call is refused; `rejected` lists the addresses. Comparison is case-insensitive on the trimmed address. A string that is not one bare address (`a@x; b@y`, `Name <a@x>`) is rejected even if the grant contains it. |
 | `not_configured` | The setup field `facilitation_organizer_mailbox` is empty or not a mailbox address. |
 | `provider_error` | The request is unusable (no addresses, empty subject, bad time window, free/busy window of 62 days or more), or the token request or Graph call failed. The message carries the Graph status and error code. |
-| `grant_refused` | Since 0.10.0, checked last, directly before the token and Graph requests. The call states `grant.grantId` and the kernel did not allow it: the grant is unknown, revoked or expired, its execution scope has ended, an operator stopped it, it does not cover the operation, or it does not cover every address (`rejected` then lists them). Also when the kernel has no `grantVerification` service, could not be asked, or gave no usable answer within 10 seconds. The message carries the kernel's code. |
+| `grant_refused` | Since 0.10.0, checked last, directly before the token and Graph requests. The call states `grant.grantId` and the kernel did not allow it: the grant is unknown, revoked or expired, its execution scope has ended, an administrator stopped it, it does not cover the operation, or it does not cover every address (`rejected` then lists them). Also when the kernel has no `grantVerification` service, could not be asked, or gave no usable answer within 10 seconds. The message carries the kernel's code. |
 
-Each call writes one audit line to the plugin log: operation, facilitation id,
+Each call writes one audit line to the plugin log: operation, moderation id,
 number of people, outcome, and what the kernel said about the grant (`grant=`).
 Addresses and content are not logged.
 
 ### Kernel-issued grants (since 0.10.0)
 
 With kernel grants (byte5ai/idaria#2078) the engine issues a grant under an
-execution scope and states its id as `grant.grantId`. The connector then asks
+execution scope and states its id as `grant.grantId`. The integration then asks
 the kernel's `grantVerification` service before every operation, with the
 operation (`free_busy`, `create_invitation`, `send_mail`) and every address
 the call reaches. The kernel records each question as a use of the grant.
 
-The connector's own checks (allow-list, organiser mailbox, request) run first
+The integration's own checks (allow-list, organiser mailbox, request) run first
 and the kernel is asked last, directly before the token and Graph requests. A
-call the connector refuses itself never reaches the kernel, so a use the kernel
+call the integration refuses itself never reaches the kernel, so a use the kernel
 records as allowed is one that was about to be sent. It can still fail at
-Graph; the connector's audit line then shows that outcome next to
+Graph; the integration's audit line then shows that outcome next to
 `grant=allowed`.
 
 | Situation | What happens | `grant=` in the audit line |
 |---|---|---|
-| The connector's own checks refuse the call | That refusal; the kernel is not asked | `not_asked:refused_locally` |
+| The integration's own checks refuse the call | That refusal; the kernel is not asked | `not_asked:refused_locally` |
 | The kernel allows it | The request goes to Graph | `allowed` |
 | The kernel refuses | `grant_refused`, no request to Graph | `refused:<kernel code>` |
 | The kernel cannot be asked or does not answer | `grant_refused`, no request to Graph | `refused:unavailable` |
@@ -138,21 +138,21 @@ transport (`src/facilitationFollowup/transport.ts`) takes an operation
 name, not a URL, and knows three of them. It has no `GET`, no `PATCH`, no
 `DELETE`, and no path into `/messages`, `/mailFolders`, `/calendarView` or a
 stored event. The delegated clients (`graphObo.ts`, `graphCalendarClient.ts`,
-`/me/...`) are not used: a facilitator acts for no user.
+`/me/...`) are not used: a moderator acts for no user.
 
 So the service cannot read mail, cannot read calendar contents, and cannot
 change or cancel an event, including the ones it created.
 
 ## Setup
 
-An administrator has to act before any of this works. A connector app
+An administrator has to act before any of this works. An integration app
 registration holds no calendar or mail permission unless someone added one; as
 of 2026-11-18 neither of byte5's own instances holds `Calendars.*` or
 `Mail.Send`.
 
 ### 1. Organiser mailbox
 
-Set the setup field **Organisator-Postfach für Facilitation**
+Set the setup field **Organisator-Postfach für Moderation**
 (`facilitation_organizer_mailbox`) to the mailbox that sends the protocol and
 organises the follow-up meetings. There is no default.
 
@@ -193,9 +193,9 @@ mailbox only. Exchange Online PowerShell, role Organization Management:
 ```powershell
 Connect-ExchangeOnline
 
-# 1. Register the connector app's service principal in Exchange. Both ids are
+# 1. Register the integration app's service principal in Exchange. Both ids are
 #    on the ENTERPRISE APPLICATION, not on the app registration.
-New-ServicePrincipal -AppId <app id> -ObjectId <service principal object id> -DisplayName "idaria M365 connector"
+New-ServicePrincipal -AppId <app id> -ObjectId <service principal object id> -DisplayName "idaria M365 integration"
 
 # 2. A scope that matches exactly the organiser mailbox (the filter is our example).
 New-ManagementScope -Name "idaria facilitation organiser" `
@@ -258,19 +258,19 @@ New-ApplicationAccessPolicy -AppId <app id> -PolicyScopeGroupId <group> -AccessR
 ```
 
 A policy applies to all Exchange permissions of the app, so check that no
-other consumer of this connector app needs another mailbox.
+other consumer of this integration app needs another mailbox.
 
 **Unscoped Entra grant (own tenant or evaluation only).** Azure Portal →
-**Microsoft Entra ID** → **App registrations** → the connector app → **API
+**Microsoft Entra ID** → **App registrations** → the integration app → **API
 permissions** → **Add a permission** → **Microsoft Graph** → **Application
 permissions** → add `Calendars.ReadWrite` and `Mail.Send` → **Grant admin
 consent for \<Tenant\>**. Extending an existing registration requires this
 renewed admin consent; see *Consent semantics* in
 [`INTEGRATION.md`](../INTEGRATION.md) for the `appRoleAssignments` fallback and
-the restart. The connector still only calls the organiser mailbox, but the app
+the restart. The integration still only calls the organiser mailbox, but the app
 could send as anyone and write any calendar.
 
-In every variant the connector app's secret is the credential to protect.
+In every variant the integration app's secret is the credential to protect.
 
 ## Manual verification on a real instance
 
@@ -278,7 +278,7 @@ In every variant the connector app's secret is the credential to protect.
 
 Status from the live run in the byte5 tenant on 2026-11-18. "Platform level"
 means the Graph call was made directly with an app token scoped by RBAC for
-Applications to one licensed user mailbox, not through this connector.
+Applications to one licensed user mailbox, not through this integration.
 
 | | Check | Status |
 |---|---|---|
@@ -304,10 +304,10 @@ Applications to one licensed user mailbox, not through this connector.
   organiser. Expect either a join link or an event without one; that decides
   whether shared mailboxes are allowed. Not attempted.
 
-### Still to do through the connector
+### Still to do through the integration
 
-None of the above ran through an installed connector 0.9.0. Repeat F1 to F3
-once from a real facilitation and confirm alongside:
+None of the above ran through an installed integration 0.9.0. Repeat F1 to F3
+once from a real moderation and confirm alongside:
 
 - With the organiser field empty, a follow-up records `not_configured` and no
   mail or event exists.

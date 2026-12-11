@@ -265,7 +265,7 @@ export type FindDeletedAppRegistrationResult =
 
 /**
  * Create/find, secret-rotate and roll back Entra app registrations. One step
- * client per provisioner; ordering across chain steps stays middleware-side
+ * client per provisioner; ordering across chain steps stays kernel-side
  * (agent factory, byte5ai/idaria#863-865).
  */
 export class AppRegistrationClient {
@@ -714,7 +714,7 @@ export class AppRegistrationClient {
    *
    * The purge and the freed name both replicate, so this polls on the
    * replication budget. If the name is still not free at the end, the
-   * operator learns WHY instead of reading "already exists" about an object
+   * administrator learns WHY instead of reading "already exists" about an object
    * they cannot see.
    */
   private async resolveTakenUniqueName(
@@ -804,7 +804,7 @@ export class AppRegistrationClient {
             `permanently deleting it failed (${String(err)}). Delete it permanently by hand ` +
             `(DELETE /directory/deletedItems/${tombstone.objectId}), which frees the name ` +
             `immediately, or provision under a different name. Do not restore it: a bot ` +
-            `re-created under its old client id is rejected by Teams.`,
+            `re-created under its old client id is rejected by Microsoft Teams.`,
         },
         err,
       );
@@ -820,7 +820,7 @@ export class AppRegistrationClient {
         `(it needs Application.ReadWrite.All, not just ${APP_REGISTRATION_SCOPE}). ` +
         `Check 'directory/deletedItems/microsoft.graph.application' in the tenant and ` +
         `permanently delete that object to free the name, or provision under a different ` +
-        `name. Do not restore it: a bot re-created under its old client id is rejected by Teams.`,
+        `name. Do not restore it: a bot re-created under its old client id is rejected by Microsoft Teams.`,
     });
   }
 
@@ -879,7 +879,7 @@ export class AppRegistrationClient {
    * granted. Entra replicates the new object and its OWNER independently of
    * the write path, and until the owner has arrived, a write on "an
    * application the caller owns" is refused. That 403 was reported as missing
-   * admin consent, a verdict that sends an operator to a global administrator
+   * admin consent, a verdict that sends an administrator to a global administrator
    * for a permission the tenant already granted, and the identical re-run 90
    * seconds later succeeded (byte5ai/idaria#2043, rollout defect D22).
    *
@@ -1072,7 +1072,7 @@ export class AppRegistrationClient {
    *
    * So: remove the provisioner's OWN older credentials (matched by the
    * deterministic secret label, minus the one just added) and leave everything
-   * else alone — a credential an operator added by hand is not ours to revoke.
+   * else alone — a credential an administrator added by hand is not ours to revoke.
    * Best effort: the registration is already usable, a failed cleanup must not
    * fail the step.
    */

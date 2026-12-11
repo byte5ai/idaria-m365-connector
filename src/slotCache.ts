@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
  * In-memory TTL cache for calendar slots returned by `find_free_slots`.
  *
  * Why this exists: `book_meeting` needs the exact ISO start/end of a slot
- * the LLM *chose*, but the LLM has been known to drift a few minutes when
+ * the model *chose*, but the model has been known to drift a few minutes when
  * re-serialising times. The cache gives us an opaque `slotId` that the
  * Adaptive Card's Action.Submit round-trips back — no timestamp ever
  * leaves the cache boundary.
@@ -24,7 +24,7 @@ export interface CachedSlot {
   attendees: string[];
   /** Optional IANA TZ from the user's mailboxSettings; informational only. */
   timeZone?: string;
-  /** Graph's own confidence score (0–100). Surfaced to the LLM for ranking. */
+  /** Graph's own confidence score (0–100). Surfaced to the model for ranking. */
   confidence?: number;
   /** Epoch ms at which this entry expires and must be dropped. */
   expiresAt: number;

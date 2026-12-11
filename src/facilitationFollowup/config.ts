@@ -1,9 +1,9 @@
 /**
- * Setup field of the facilitation follow-up service: the mailbox that
+ * Setup field of the moderation follow-up service: the mailbox that
  * organises the follow-up meetings and sends the protocol mail.
  *
- * Optional, with no default. A facilitator sends in the name of the instance,
- * so which mailbox that is must be an operator decision; without it the
+ * Optional, with no default. A moderator sends in the name of the instance,
+ * so which mailbox that is must be an administrator decision; without it the
  * service is still published and answers `not_configured`.
  */
 
@@ -11,7 +11,7 @@ import type { ConfigAccessor } from '@idaria/plugin-api';
 
 import { isBareAddress, normaliseAddress } from './addresses.js';
 
-/** Setup-field key: organiser and sender mailbox for facilitation follow-ups. */
+/** Setup-field key: organiser and sender mailbox for moderation follow-ups. */
 export const FACILITATION_ORGANIZER_MAILBOX_FIELD = 'facilitation_organizer_mailbox';
 
 export type OrganizerMailboxConfig =
