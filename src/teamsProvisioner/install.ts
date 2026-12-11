@@ -116,7 +116,7 @@ export const TEAM_INSTALL_SCOPE = 'TeamsAppInstallation.ReadWriteForTeam.All';
  * install apps that require consent to resource-specific consent permissions".
  * Reported on 403 (and named in {@link RscPermissionsMismatchError}) only when
  * a set is actually being sent — a plain install must keep pointing at the
- * plain role, or an operator grants a wider role than the install needs.
+ * plain role, or an administrator grants a wider role than the install needs.
  */
 export const TEAM_INSTALL_CONSENT_SCOPE =
   'TeamsAppInstallation.ReadWriteAndConsentForTeam.All';
@@ -209,7 +209,7 @@ export interface TeamInstallClientOptions {
 
 /**
  * Install catalog Teams apps into teams. One step client per provisioner;
- * ordering across chain steps stays middleware-side (agent factory,
+ * ordering across chain steps stays kernel-side (agent factory,
  * byte5ai/idaria#863-865).
  */
 export class TeamInstallClient {
@@ -336,7 +336,7 @@ export class TeamInstallClient {
  *
  * NOT the `…SelfForChat.All` variant, which only lets an app install ITSELF —
  * the provisioner installs the per-agent app it generated, a different app
- * from the connector's own identity, so "self" never applies.
+ * from the integration's own identity, so "self" never applies.
  *
  * Surfaced on 403 via `ConsentMissingError.missingScopes`.
  */
@@ -414,7 +414,7 @@ export interface UninstallFromChatInput {
   /**
    * SECRET. Same contract as `InstallToChatInput.delegatedAccessToken`
    * (0.14.0): the DELETE runs as the signed-in administrator when it can, so
-   * Teams names them in the "removed … from the chat" line.
+   * Microsoft Teams names them in the "removed … from the chat" line.
    */
   readonly delegatedAccessToken?: string;
 }
@@ -448,7 +448,7 @@ export interface ChatInstallClientOptions {
 /**
  * Install catalog Teams apps into CHATS — group chats and 1:1 chats (since
  * 0.7.0). The chat-scope twin of {@link TeamInstallClient}; one step client
- * per provisioner, ordering stays middleware-side.
+ * per provisioner, ordering stays kernel-side.
  *
  * WHY A SECOND CLIENT AND NOT A FLAG. The two directions share their body
  * shape and their idempotency story but nothing else that matters: a different
@@ -509,7 +509,7 @@ export class ChatInstallClient {
    *   {@link CHAT_ALREADY_INSTALLED_RULES}) → `'already-existed'` — success,
    *   never an exception.
    * - 404 → `ChatNotFoundError`, DISTINCT from the team direction's 404: the
-   *   operator's remedy differs (see the error's doc). Graph does not
+   *   administrator's remedy differs (see the error's doc). Graph does not
    *   separate "no such chat" from "no such catalog app" on this verb, but
    *   the app id comes from our own upload step, so the chat is the honest
    *   thing to name.
@@ -556,7 +556,7 @@ export class ChatInstallClient {
         ...(bearerToken !== undefined ? { bearerToken } : {}),
       });
 
-    // DELEGATED FIRST, when the caller offers a token (0.14.0) — so Teams
+    // DELEGATED FIRST, when the caller offers a token (0.14.0) — so Microsoft Teams
     // names the signed-in administrator in the chat instead of a member.
     let fallbackReason: string | undefined;
     let refusal: unknown;
@@ -737,7 +737,7 @@ export class ChatInstallClient {
  * already-installed detection. Catching the thrown
  * {@link ProvisioningRequestError} keeps both behaviours, at the price of
  * matching Graph's error code in the message — the same duck-typing the
- * middleware does one level up, and for the same reason: the code is the only
+ * kernel does one level up, and for the same reason: the code is the only
  * thing carried across that seam.
  */
 async function installRequest(
@@ -769,7 +769,7 @@ async function installRequest(
           : {}),
       },
       // The consent-capable role is named only when this install actually
-      // consents to something — otherwise a 403 would ask an operator to grant
+      // consents to something — otherwise a 403 would ask an administrator to grant
       // a wider role than the call needs.
       missingScopesOn403:
         sentCount > 0
@@ -1186,7 +1186,7 @@ function staysOnCollection(link: string, collectionUrl: string): boolean {
 }
 
 /**
- * Operator-facing remedy for a target that is not a chat. Most kinds carry
+ * Administrator-facing remedy for a target that is not a chat. Most kinds carry
  * their own `hint`; a team GUID is well-formed and correct — just for the
  * other method — so it gets the one sentence the classifier has no business
  * knowing (it does not know which step asked).

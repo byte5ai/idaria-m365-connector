@@ -5,6 +5,13 @@ Versions before 0.9.1 are described in the commit history and in the
 
 ## Unreleased
 
+- Texts use the words of the binding glossary of 2026-12-08 (`docs/terminology.md`
+  in byte5ai/idaria): administrator, kernel, integration, moderator and
+  moderation, model, instance, Microsoft Teams. This covers the README, the
+  docs, code comments, the setup guide in `manifest.yaml` and messages people
+  read; the setup field label is now "Organisator-Postfach für Moderation".
+  Code names (`facilitation.followup`, `facilitation_organizer_mailbox`, the
+  plugin name) are unchanged, they follow the kernel. No version bump.
 - Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed. No version bump.
 - Builds against `@idaria/plugin-api` from npm (exact `devDependency`
   1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this

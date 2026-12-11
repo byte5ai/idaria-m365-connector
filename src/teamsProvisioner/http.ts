@@ -148,7 +148,7 @@ const DEFAULT_POLL_INTERVAL_MS = 2000;
 const DEFAULT_MAX_POLL_ATTEMPTS = 60;
 
 export interface ProvisioningHttpOptions {
-  /** Connector app credential — always the Graph identity. */
+  /** Integration app credential — always the Graph identity. */
   readonly graphCredential: AadClientCredential;
   /**
    * Optional dedicated ARM service principal (`azure_sp_client_id` /
@@ -192,7 +192,7 @@ export interface ProvisioningRequest {
    *
    * Used by the catalog upload (`POST /appCatalogs/teamsApps`, delegated-only
    * at Graph, byte5ai/idaria#924) and, since 0.14.0, by the chat install and
-   * the chat `DELETE` so Teams names the signed-in user. Everything else
+   * the chat `DELETE` so Microsoft Teams names the signed-in user. Everything else
    * stays app-only, so this stays an opt-in override rather than a mode.
    *
    * SECRET. Never logged, never put into an error message, never cached — the

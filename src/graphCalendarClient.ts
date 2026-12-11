@@ -34,7 +34,7 @@ export interface MeetingSlotSuggestion {
   start: string;
   end: string;
   timeZone: string;
-  /** Graph's own 0–100 ranking. Surfaced to the LLM for picking top-N. */
+  /** Graph's own 0–100 ranking. Surfaced to the model for picking top-N. */
   confidence: number;
   /** Per-attendee status: `free | tentative | busy | oof | workingElsewhere | unknown`. */
   attendees: Array<{ email: string; availability: string }>;

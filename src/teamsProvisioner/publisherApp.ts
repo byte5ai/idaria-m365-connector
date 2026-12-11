@@ -4,7 +4,7 @@
  *
  * WHY A SECOND APP AT ALL. The device authorization grant only works for a
  * PUBLIC client, i.e. an app Entra will issue tokens to without a client
- * secret. The connector's own app registration must never become one: it holds
+ * secret. The integration's own app registration must never become one: it holds
  * `Application.ReadWrite.OwnedBy`, so it can mint app registrations and client
  * secrets across the tenant. An identity with that much reach and no secret
  * required to speak as it is not a trade worth making for one upload. So the
@@ -25,11 +25,11 @@
  * permissions into that user's chats. Recommended in the setup guide: set
  * "Assignment required" on its service principal and assign only the
  * administrators who sign in; restrict device code flow by Conditional Access
- * to them. Not automated here — it needs a directory role this connector does
+ * to them. Not automated here — it needs a directory role this integration does
  * not hold.
  *
- * WHO CREATES IT. The connector, through Graph, with the permission it already
- * has (`Application.ReadWrite.OwnedBy` covers apps it owns). No operator has to
+ * WHO CREATES IT. The integration, through Graph, with the permission it already
+ * has (`Application.ReadWrite.OwnedBy` covers apps it owns). No administrator has to
  * register anything by hand — the first sign-in provisions it.
  *
  * IDEMPOTENCY reuses the app-registration step's hard-won machinery rather than
@@ -80,7 +80,7 @@ import { SINGLE_TENANT_SIGN_IN_AUDIENCE, type Idempotent } from './types.js';
 /** `uniqueName` prefix of the per-tenant publisher app. */
 // legacy unique name from before the rename to idaria; changing it creates a second app in the tenant.
 export const PUBLISHER_APP_UNIQUE_NAME_PREFIX = 'omadia-teams-publisher';
-/** Default portal display name — what an admin sees on the consent screen. */
+/** Default portal display name — what an administrator sees on the consent screen. */
 export const PUBLISHER_APP_DISPLAY_NAME = 'idaria Teams App Publisher';
 /** Graph's limit for `application.uniqueName`. */
 const MAX_UNIQUE_NAME_LENGTH = 64;
@@ -90,7 +90,7 @@ const MAX_UNIQUE_NAME_LENGTH = 64;
  *
  * The app lives inside the tenant, so the qualifier is redundant for
  * uniqueness — it is there to make the object self-describing in a directory
- * an operator is reading by hand, and to keep the key stable across
+ * an administrator is reading by hand, and to keep the key stable across
  * reinstalls (the same tenant always resolves to the same app instead of
  * accumulating one per install).
  */
@@ -170,7 +170,7 @@ function publisherAppBody(displayName: string, uniqueName: string): Record<strin
     isFallbackPublicClient: true,
     // An explicitly EMPTY redirect list is the point of this whole design:
     // the device code grant needs none, so a self-hosted idaria never has to
-    // register its deployment URL anywhere.
+    // register its instance URL anywhere.
     publicClient: { redirectUris: [] },
     requiredResourceAccess: [catalogResourceAccess()],
   };
@@ -234,7 +234,7 @@ export class PublisherAppClient {
    *
    * `'created'` on the first run, `'already-existed'` afterwards. An adopted
    * app is RECONCILED rather than trusted: an app registered by an older
-   * connector version (or edited in the portal) may be missing the
+   * integration version (or edited in the portal) may be missing the
    * public-client flag or the delegated scope, and both are silent failures at
    * sign-in time — so both are repaired here instead.
    */
@@ -442,7 +442,7 @@ export class PublisherAppClient {
 
   /** `POST /servicePrincipals`; 409 = it already exists — the idempotent signal. */
   private async ensureServicePrincipal(appId: string): Promise<void> {
-    // The consent an admin gives at sign-in is recorded against the service
+    // The consent an administrator gives at sign-in is recorded against the service
     // principal, so the app is not consentable until one exists. Creating it
     // here means the very first sign-in can succeed.
     await this.http.request({

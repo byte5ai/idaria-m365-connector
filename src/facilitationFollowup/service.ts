@@ -1,5 +1,5 @@
 /**
- * `facilitation.followup` — the only reach a native facilitator has into mail
+ * `facilitation.followup` — the only reach a native moderator has into mail
  * and calendars (epic byte5ai/idaria#2043, issue #18, kernel spec §5.11).
  *
  * Three operations, each on the configured organiser mailbox and each with
@@ -102,7 +102,7 @@ export interface FacilitationFollowupOptions {
   /** For tests: how long the kernel may take to answer. */
   readonly grantVerificationTimeoutMs?: number;
   /**
-   * Audit line per call: operation, facilitation, counts, outcome and what
+   * Audit line per call: operation, moderation, counts, outcome and what
    * the kernel said about the grant. No addresses, no content.
    */
   readonly log?: (msg: string) => void;
@@ -147,7 +147,7 @@ export function createFacilitationFollowupService(
         ready: false,
         refusal: refuse(
           'recipient_not_allowed',
-          `${String(check.rejected.length)} address(es) are outside the grant of this facilitation`,
+          `${String(check.rejected.length)} address(es) are outside the grant of this moderation`,
           check.rejected,
         ),
       };
@@ -157,7 +157,7 @@ export function createFacilitationFollowupService(
         ready: false,
         refusal: refuse(
           'not_configured',
-          `no organiser mailbox for facilitation follow-ups: ${opts.organizer.reason}`,
+          `no organiser mailbox for moderation follow-ups: ${opts.organizer.reason}`,
         ),
       };
     }

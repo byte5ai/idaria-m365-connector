@@ -6,7 +6,7 @@ identity:
   version: "0.15.0"
   kind: "integration"
   domain: "m365"
-  description: "Gemeinsamer Microsoft-Graph-Layer (Bot-Framework App-Registration) für alle Microsoft-365-Konsumenten. Stellt den Kernel-Service 'microsoft365.graph' (Microsoft365Accessor) bereit — konsumiert vom Teams-Channel und den Kalender-Tools."
+  description: "Gemeinsamer Microsoft-Graph-Layer (Bot-Framework App-Registration) für alle Microsoft-365-Konsumenten. Stellt den Kernel-Service 'microsoft365.graph' (Microsoft365Accessor) bereit — konsumiert vom Microsoft-Teams-Kanal und den Kalender-Tools."
   authors:
     - name: "byte5 GmbH"
       email: "info@idaria.ai"
@@ -28,7 +28,7 @@ lifecycle:
 # Builder service-type auto-discovery — see integration-odoo for the full
 # rationale. Registers `microsoft365.graph` into the agent-builder's
 # serviceTypeRegistry on activation so a builder-generated agent can
-# `external_reads` against the Graph accessor without a middleware restart.
+# `external_reads` against the Graph accessor without a kernel restart.
 service_types:
   - service: "microsoft365.graph"
     type:
@@ -37,7 +37,7 @@ service_types:
   # teamsProvisioner@1 (epic byte5ai/idaria#860) — per-agent Teams bot
   # provisioning (Entra app + Azure bot + app package + catalog + team
   # install). The registry key is the BARE name; the versioned form lives in
-  # `provides:` below. Consumed by the middleware agent factory.
+  # `provides:` below. Consumed by the kernel agent factory.
   - service: "teamsProvisioner"
     type:
       from: "@idaria/integration-microsoft365"
@@ -56,7 +56,7 @@ provides:
   # facilitation.followup@1 (epic byte5ai/idaria#2043) — free/busy, invitations
   # and protocol mail for native facilitators. Deliberately NOT listed under
   # `service_types`: that registry offers services to builder-generated agents,
-  # and this one is for the facilitation engine only.
+  # and this one is for the moderation engine only.
   - "facilitation.followup@1"
 
 # grantVerification@1 (byte5ai/idaria#2078, since 0.10.0) — the kernel's word on
@@ -76,7 +76,7 @@ setup:
 
       Register an app in **Microsoft Entra ID** (Azure AD) and grant Microsoft
       Graph permissions. You need three values: **Tenant ID**, **App (Client)
-      ID**, **App (Client) Secret**. This app is also reused by the Teams channel.
+      ID**, **App (Client) Secret**. This app is also reused by the Microsoft Teams channel.
 
       ### 1. Register the app
       1. [Azure Portal](https://portal.azure.com) → **Microsoft Entra ID** →
@@ -93,7 +93,7 @@ setup:
          **Application permissions**.
       2. Add what your use case needs (e.g. `Calendars.Read`, `Mail.Read`,
          `User.Read.All`, `Files.Read.All`).
-      3. Click **Grant admin consent for <Tenant>** (requires an admin).
+      3. Click **Grant admin consent for <Tenant>** (requires an administrator).
 
       For the Teams provisioning capability (`teamsProvisioner@1`) additionally
       add: `Application.ReadWrite.OwnedBy`, `AppCatalog.ReadWrite.All`,
@@ -110,7 +110,7 @@ setup:
       The two `…AndConsent…` roles are not optional extras: the generated app
       packages declare seven resource-specific permissions, and an install that
       cannot consent to them is refused with
-      `400 ResourceSpecificPermissionsMismatch` (since 0.8.2 the connector
+      `400 ResourceSpecificPermissionsMismatch` (since 0.8.2 the integration
       sends the consent itself — the role is the half you grant).
 
       Listing the teams an agent can be installed into (`listTeams`, since
@@ -118,7 +118,7 @@ setup:
       list above. Listing CHATS is a different story — see the note at the end
       of the sign-in section below.
 
-      ### 4. One-time admin sign-in for catalog publishing
+      ### 4. One-time administrator sign-in for catalog publishing
 
       Publishing a Teams app package (`POST /appCatalogs/teamsApps`) is the one
       step Microsoft Graph does **not** support with application permissions —
@@ -131,7 +131,7 @@ setup:
       client secret, one delegated permission: `AppCatalog.ReadWrite.All`).
       Start the sign-in from the idaria UI, open the shown URL, enter the code,
       and approve for your organization. If the sign-in page says approval is
-      required, an admin must first open the consent link idaria displays.
+      required, an administrator must first open the consent link idaria displays.
 
       > Note: if your tenant blocks the OAuth device code flow via Conditional
       > Access ("authentication flows"), the sign-in fails. Add an exception for
@@ -142,7 +142,7 @@ setup:
 
       The sign-in now also asks for the delegated `Chat.ReadBasic`, so idaria
       can OFFER the administrator's chats as install targets instead of asking
-      an operator to paste a chat id. Microsoft Graph has no tenant-wide
+      an administrator to paste a chat id. Microsoft Graph has no tenant-wide
       application-permission route for listing chats at all — bare
       `GET /chats` is delegated-only and the application form is the per-user
       `GET /users/{id}/chats` — so this is the only way to build the list.
@@ -157,12 +157,12 @@ setup:
 
       #### Chat installs in the administrator's name, as of 0.14.0
 
-      When idaria adds an agent to a group chat or removes it, Teams writes a
+      When idaria adds an agent to a group chat or removes it, Microsoft Teams writes a
       line into the chat ("… added CEO to the chat"). Done with the app's own
-      permissions, Teams names a member of the chat who did nothing. As of
+      permissions, Microsoft Teams names a member of the chat who did nothing. As of
       0.14.0 the sign-in also asks for the delegated
       `TeamsAppInstallation.ReadWriteAndConsentForChat`; with it, idaria adds
-      and removes agents in chats AS the signed-in administrator, and Teams
+      and removes agents in chats AS the signed-in administrator, and Microsoft Teams
       names that person.
 
       The permission needs admin consent, and an existing credential does not
@@ -173,7 +173,7 @@ setup:
       that chat: Microsoft only lets a user act in chats they belong to.
 
       Whose name appears: the person who signed in here, for EVERY chat
-      install idaria makes, including ones another operator started and ones
+      install idaria makes, including ones another administrator started and ones
       idaria makes on its own (an agent's team joining a chat). The apps'
       chat permissions are consented in that person's name too.
 
@@ -182,12 +182,12 @@ setup:
       administrators who sign in. Its admin consent otherwise covers every
       user, and it needs no secret.
 
-      ### 5. Follow-ups for facilitators (optional, since 0.9.0)
+      ### 5. Follow-ups for moderators (optional, since 0.9.0)
 
-      A native facilitator can send the confirmed protocol and schedule the
+      A native moderator can send the confirmed protocol and schedule the
       follow-up meetings a group agreed on (`facilitation.followup@1`). It does
       so from ONE mailbox you name in the field **Organisator-Postfach für
-      Facilitation** — a licensed user mailbox created for this purpose, not a
+      Moderation** — a licensed user mailbox created for this purpose, not a
       person's own (a shared mailbox is unproven). Leave the
       field empty and the capability answers "not configured"; nothing else
       changes.
@@ -198,14 +198,14 @@ setup:
       to the organiser mailbox — four PowerShell steps, in
       `docs/facilitation-followup.md`. Do NOT also grant the same permissions
       in Entra ID: that grant is tenant-wide and would undo the scope. The
-      connector itself only ever calls the organiser mailbox and never reads
+      integration itself only ever calls the organiser mailbox and never reads
       mail or calendar contents. Free/busy and the Teams invitation were
       checked live with such a scope; a shared mailbox was not.
 
       Extending an existing app registration requires **renewed admin consent**:
       click **Grant admin consent for <Tenant>** again. If Graph still
       answers 403 afterwards, grant the app roles via REST `appRoleAssignments`
-      and restart the middleware — portal/CLI consent sometimes silently fails
+      and restart the kernel — portal/CLI consent sometimes silently fails
       to apply.
 
       > App-only (client-credentials) flow: no user sign-in, access is
@@ -216,7 +216,7 @@ setup:
       Registriere eine App in **Microsoft Entra ID** (Azure AD) und vergib
       Microsoft-Graph-Berechtigungen. Du brauchst drei Werte: **Tenant ID**,
       **App (Client) ID**, **App (Client) Secret**. Diese App nutzt auch der
-      Teams-Channel.
+      Microsoft-Teams-Kanal.
 
       ### 1. App registrieren
       1. [Azure Portal](https://portal.azure.com) → **Microsoft Entra ID** →
@@ -250,8 +250,8 @@ setup:
       Die beiden `…AndConsent…`-Rollen sind kein Beiwerk: die generierten
       App-Pakete deklarieren sieben ressourcenspezifische Berechtigungen, und
       eine Installation, die ihnen nicht zustimmen darf, wird mit
-      `400 ResourceSpecificPermissionsMismatch` abgelehnt (ab 0.8.2 schickt der
-      Connector die Zustimmung selbst mit — die Rolle ist die Hälfte, die ihr
+      `400 ResourceSpecificPermissionsMismatch` abgelehnt (ab 0.8.2 schickt die
+      Integration die Zustimmung selbst mit — die Rolle ist die Hälfte, die ihr
       vergebt).
 
       Das Auflisten der Teams als Installationsziele (`listTeams`, ab 0.8.0)
@@ -259,7 +259,7 @@ setup:
       Liste oben. Für das Auflisten von **Chats** gilt etwas anderes, siehe den
       Hinweis am Ende des Anmelde-Abschnitts.
 
-      ### 4. Einmalige Admin-Anmeldung für den Katalog-Upload
+      ### 4. Einmalige Administrator-Anmeldung für den Katalog-Upload
 
       Das Veröffentlichen eines Teams-App-Pakets (`POST /appCatalogs/teamsApps`)
       ist der einzige Schritt, den Microsoft Graph **nicht** mit
@@ -273,7 +273,7 @@ setup:
       kein Client-Secret, genau eine delegierte Berechtigung:
       `AppCatalog.ReadWrite.All`). Anmeldung in der idaria-Oberfläche starten,
       angezeigte URL öffnen, Code eingeben, für die Organisation zustimmen.
-      Meldet die Anmeldeseite, dass eine Genehmigung nötig ist, muss ein Admin
+      Meldet die Anmeldeseite, dass eine Genehmigung nötig ist, muss ein Administrator
       zuerst den von idaria angezeigten Consent-Link öffnen.
 
       > Hinweis: Blockiert der Tenant den OAuth-Device-Code-Flow per Conditional
@@ -284,11 +284,11 @@ setup:
       #### Eine weitere Anmeldung ab 0.8.0
 
       Die Anmeldung fragt jetzt zusätzlich die delegierte Berechtigung
-      `Chat.ReadBasic` ab, damit idaria die Chats des angemeldeten Admins als
+      `Chat.ReadBasic` ab, damit idaria die Chats des angemeldeten Administrators als
       Installationsziele **anbieten** kann, statt eine Chat-ID abtippen zu
       lassen. Microsoft Graph bietet für das Auflisten von Chats überhaupt
-      keinen mandantenweiten Application-Weg — `GET /chats` ist rein delegiert,
-      die Application-Variante ist das benutzerweise
+      keinen tenantweiten Application-Weg — `GET /chats` ist rein delegiert,
+      die Application-Variante ist das nutzerweise
       `GET /users/{id}/chats` — es gibt also keine Alternative.
 
       `Chat.ReadBasic` liest Namen und Mitglieder von Chats, keine Nachrichten,
@@ -299,42 +299,42 @@ setup:
       mit dem alten Credential weiter; nur die Chat-Liste meldet die Lücke, und
       zwar als typisiertes "bitte neu anmelden" statt als Berechtigungsfehler.
 
-      #### Chat-Installationen im Namen des Admins, ab 0.14.0
+      #### Chat-Installationen im Namen des Administrators, ab 0.14.0
 
       Fügt idaria einen Agenten zu einem Gruppenchat hinzu oder entfernt ihn,
-      schreibt Teams eine Zeile in den Chat („… hat CEO zum Chat
-      hinzugefügt“). Mit den eigenen Berechtigungen der App nennt Teams dort
+      schreibt Microsoft Teams eine Zeile in den Chat („… hat CEO zum Chat
+      hinzugefügt“). Mit den eigenen Berechtigungen der App nennt Microsoft Teams dort
       ein Chat-Mitglied, das nichts getan hat. Ab 0.14.0 fragt die Anmeldung
       zusätzlich die delegierte Berechtigung
       `TeamsAppInstallation.ReadWriteAndConsentForChat` ab; damit fügt idaria
-      Agenten im Namen des angemeldeten Admins hinzu und entfernt sie, und
-      Teams nennt diese Person.
+      Agenten im Namen des angemeldeten Administrators hinzu und entfernt sie, und
+      Microsoft Teams nennt diese Person.
 
       Die Berechtigung braucht Admin-Consent, und ein bestehendes Credential
       bekommt sie nicht durch ein Refresh: den Consent-Link öffnen, den idaria
       anzeigt, und sich einmal neu anmelden. Bis dahin ändert sich nichts:
       Chat-Installationen laufen weiter mit den Berechtigungen der App, das
       Veröffentlichen ebenso. Dasselbe gilt für einen Chat, in dem der
-      angemeldete Admin kein Mitglied ist: Microsoft lässt einen Benutzer nur
+      angemeldete Administrator kein Mitglied ist: Microsoft lässt einen Nutzer nur
       in seinen eigenen Chats handeln.
 
       Wessen Name erscheint: der Person, die sich hier angemeldet hat, bei
-      JEDER Chat-Installation durch idaria, auch wenn ein anderer Operator sie
+      JEDER Chat-Installation durch idaria, auch wenn ein anderer Administrator sie
       ausgelöst hat oder idaria sie selbst vornimmt (das Team eines Agenten
       kommt in einen Chat mit). Auch die Chat-Berechtigungen der Apps werden
       in ihrem Namen erteilt.
 
       Empfohlen: in Entra die Unternehmensanwendung „idaria Teams App
       Publisher“ öffnen, „Zuweisung erforderlich“ auf Ja setzen und nur die
-      Admins zuweisen, die sich anmelden. Der Admin-Consent gilt sonst für
-      alle Benutzer, und die App braucht kein Secret.
+      Administratoren zuweisen, die sich anmelden. Der Admin-Consent gilt sonst für
+      alle Nutzer, und die App braucht kein Secret.
 
-      ### 5. Follow-ups für Facilitatoren (optional, ab 0.9.0)
+      ### 5. Follow-ups für Moderatoren (optional, ab 0.9.0)
 
-      Ein nativer Facilitator kann das bestätigte Protokoll verschicken und die
+      Ein nativer Moderator kann das bestätigte Protokoll verschicken und die
       vereinbarten Folgetermine anlegen (`facilitation.followup@1`). Er tut das
       aus GENAU EINEM Postfach, das ihr im Feld **Organisator-Postfach für
-      Facilitation** angebt — ein eigens angelegtes, lizenziertes
+      Moderation** angebt — ein eigens angelegtes, lizenziertes
       Benutzerpostfach, nicht das einer Person (ein geteiltes Postfach ist
       nicht erprobt). Bleibt das Feld leer, meldet die Funktion "nicht
       konfiguriert"; sonst ändert sich nichts.
@@ -345,7 +345,7 @@ setup:
       Online, beschränkt auf das Organisator-Postfach — vier
       PowerShell-Schritte, siehe `docs/facilitation-followup.md`. Dieselben
       Berechtigungen NICHT zusätzlich in Entra ID vergeben: diese Vergabe gilt
-      mandantenweit und hebt die Beschränkung auf. Der Connector selbst ruft
+      tenantweit und hebt die Beschränkung auf. Die Integration selbst ruft
       nur das Organisator-Postfach auf und liest nie Mail- oder
       Kalenderinhalte. Frei/Gebucht und die Teams-Einladung wurden mit einer
       solchen Beschränkung live geprüft, ein geteiltes Postfach nicht.
@@ -353,11 +353,11 @@ setup:
       Erweiterte Berechtigungen einer bestehenden App-Registration erfordern
       **erneuten Admin-Consent**: **Grant admin consent for <Tenant>**
       erneut klicken. Antwortet Graph danach weiterhin mit 403, die App-Rollen
-      per REST `appRoleAssignments` zuweisen und die Middleware neu starten —
+      per REST `appRoleAssignments` zuweisen und den Kernel neu starten —
       Portal-/CLI-Consent greift manchmal stillschweigend nicht.
 
-      > App-Only-Flow (Client-Credentials): keine Benutzer-Anmeldung, Zugriff gilt
-      > mandantenweit im Rahmen der erteilten Berechtigungen.
+      > App-Only-Flow (Client-Credentials): keine Nutzer-Anmeldung, Zugriff gilt
+      > tenantweit im Rahmen der erteilten Berechtigungen.
   fields:
     - key: "microsoft_tenant_id"
       type: "string"
@@ -382,8 +382,8 @@ setup:
     # absent, the service is still published and answers `not_configured`.
     - key: "facilitation_organizer_mailbox"
       type: "string"
-      label: "Organisator-Postfach für Facilitation"
-      help: "Postfach, aus dem native Facilitatoren Protokolle versenden und Folgetermine anlegen (am besten ein eigens angelegtes, lizenziertes Benutzerpostfach). Leer lassen, wenn Facilitatoren weder Mail noch Kalender nutzen sollen."
+      label: "Organisator-Postfach für Moderation"
+      help: "Postfach, aus dem native Moderatoren Protokolle versenden und Folgetermine anlegen (am besten ein eigens angelegtes, lizenziertes Benutzerpostfach). Leer lassen, wenn Moderatoren weder Mail noch Kalender nutzen sollen."
       required: false
       pattern: "^[^@ ]+@[^@ ]+[.][^@ ]+$"
     # --- teamsProvisioner@1: OPTIONAL ARM fields ---------------------------
@@ -423,8 +423,8 @@ setup:
 
 playbook:
   when_to_use: |
-    Wird implizit installiert, wenn ein Microsoft-365-Konsument (Teams-
-    Channel, Calendar-Agent, zukünftig Mail / OneDrive) installiert wird.
+    Wird implizit installiert, wenn ein Microsoft-365-Konsument (Microsoft-Teams-
+    Kanal, Calendar-Agent, zukünftig Mail / OneDrive) installiert wird.
     Endanwender adressieren dieses Paket nicht direkt — es liefert die
     geteilten Graph-Clients via Service-Registry.
 

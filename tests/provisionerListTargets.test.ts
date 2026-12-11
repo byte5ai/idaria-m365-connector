@@ -17,11 +17,11 @@ import {
   TEAM_LIST_SCOPE,
 } from '../src/teamsProvisioner/targets.js';
 
-// Install-target ENUMERATION (0.8.0): the lists a picker offers so an operator
+// Install-target ENUMERATION (0.8.0): the lists a picker offers so an administrator
 // never types a team or chat id again. What these tests must prove:
 //
 //   * TEAMS come from `GET /teams` under Team.ReadBasic.All — the app role the
-//     connector already has. Using /groups?$filter=… instead would need
+//     integration already has. Using /groups?$filter=… instead would need
 //     Group.Read.All, which the setup guide never asks for, so it would pass
 //     in a permissive tenant and 403 at the customer;
 //   * PAGING is followed to the end. A tenant with 30 teams fits in one page
@@ -227,7 +227,7 @@ describe('InstallTargetsClient.listTeams', () => {
     assert.ok(call);
     // /teams, NOT /groups?$filter=resourceProvisioningOptions/… — the group
     // query returns the same set but reads the directory, so it needs
-    // Group.Read.All, which this connector's setup guide never asks for.
+    // Group.Read.All, which this integration's setup guide never asks for.
     assert.ok(call.url.includes('/v1.0/teams'));
     assert.ok(!call.url.includes('/groups'));
     // The scope boundary made literal: a picker needs an id and a label.
@@ -302,7 +302,7 @@ describe('InstallTargetsClient.listTeams', () => {
 });
 
 describe('InstallTargetsClient.listChats', () => {
-  it('lists the signed-in admin chats from /me/chats with the delegated token', async () => {
+  it('lists the signed-in administrator chats from /me/chats with the delegated token', async () => {
     const { client, calls } = harness([
       route('/me/chats', {
         status: 200,
@@ -452,7 +452,7 @@ describe('InstallTargetsClient.listChats', () => {
   });
 
   it('throws DelegatedScopeRequiredError("scope-missing") for a pre-0.8.0 credential', async () => {
-    // THE MIGRATION CASE, and the one an operator will actually hit: a
+    // THE MIGRATION CASE, and the one an administrator will actually hit: a
     // credential minted for publishing only. It cannot grow Chat.ReadBasic by
     // refreshing, so the remedy is a fresh sign-in — and saying that here is
     // better than letting Graph answer 403 and guessing at why.
@@ -474,7 +474,7 @@ describe('InstallTargetsClient.listChats', () => {
   });
 
   it('accepts a wider chat scope than the least-privileged one', async () => {
-    // An admin who consented to Chat.Read can list chats. Refusing them
+    // An administrator who consented to Chat.Read can list chats. Refusing them
     // because the string is not the narrowest permission would be a bug in
     // the check, not a safety property.
     const { client } = harness([
@@ -522,7 +522,7 @@ describe('InstallTargetsClient.listChats', () => {
       () => client.listChats({ tokens: tokens() }),
       (err: unknown) => {
         // NOT ConsentMissingError: no app identity was involved, so telling an
-        // operator to grant an application permission would send them to fix
+        // administrator to grant an application permission would send them to fix
         // something that could never have helped.
         assert.ok(err instanceof DelegatedConsentRequiredError);
         assert.equal(err.adminConsentUrl, 'https://consent.example/admin');

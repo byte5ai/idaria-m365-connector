@@ -11,11 +11,11 @@
  *   - the delegated ACCESS token   (a JWT)
  *   - the REFRESH token            (a long opaque string, ~90 days of access)
  *   - the DEVICE CODE              (the flow secret; whoever holds it can
- *                                   collect the token the admin just signed for)
+ *                                   collect the token the administrator just signed for)
  *   - the client secret            (app-only credential, unchanged)
  *
  * The `user_code` is deliberately NOT redacted: it exists to be shown to the
- * operator, and hiding it would break the flow it belongs to.
+ * administrator, and hiding it would break the flow it belongs to.
  *
  * This is a LAST LINE OF DEFENCE, not the strategy. The strategy is that no
  * call site ever passes a token into a message in the first place; this

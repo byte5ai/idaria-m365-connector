@@ -38,7 +38,7 @@ export class ConsentRequiredError extends Error {
 
 /**
  * Thrown when the caller passed no SSO assertion (e.g. non-Teams channel
- * like the dev UI). Surfaced verbatim to the orchestrator so the LLM
+ * like the dev UI). Surfaced verbatim to the agent runtime so the model
  * stops mid-tool instead of hallucinating availability data.
  */
 export class SsoUnavailableError extends Error {
@@ -116,7 +116,7 @@ export class GraphOboClient {
 }
 
 /**
- * Factory used by the middleware bootstrap. Returns `undefined` when the
+ * Factory used by the kernel bootstrap. Returns `undefined` when the
  * Bot Framework credentials are absent — the calendar feature then stays
  * dormant without crashing the startup path.
  */

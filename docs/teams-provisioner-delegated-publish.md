@@ -31,12 +31,12 @@ only, not to publish them to the catalog". Publishing needs delegated
 
 ## The shape of the solution
 
-One tenant admin signs in **once**. Every agent provisioned afterwards runs
+One tenant administrator signs in **once**. Every agent provisioned afterwards runs
 fully automatically. No manual package upload, ever.
 
 ```
 startDelegatedSignIn ─┐
-                      ├─▶ (admin opens the URL, types the code, consents)
+                      ├─▶ (administrator opens the URL, types the code, consents)
 pollDelegatedSignIn ──┘        │
                                ▼
                      DelegatedTokenSet  ──── caller persists it ────┐
@@ -51,7 +51,7 @@ pollDelegatedSignIn ──┘        │
 ### Why the device authorization grant, not authorization code
 
 An authorization-code (redirect) flow needs a redirect URI registered in Entra
-**per deployment URL**. idaria is self-hosted: every instance answers on a
+**per instance URL**. idaria is self-hosted: every instance answers on a
 different host, and moving one would silently break the flow until someone
 edited the app registration by hand. The device authorization grant
 ([RFC 8628](https://tools.ietf.org/html/rfc8628)) has no redirect URI at all,
@@ -62,8 +62,8 @@ so the same publisher app works for every install forever.
 `@azure/msal-node` is a dependency (see `src/graphObo.ts`), but
 `acquireTokenByDeviceCode` **blocks** until the user finishes and reports the
 user code through a callback. A device-code flow inherently spans two HTTP
-requests of the operator — "show me the code" and, minutes later, "am I done
-yet?" — so a blocking call would force the connector to hold flow state in a
+requests of the administrator — "show me the code" and, minutes later, "am I done
+yet?" — so a blocking call would force the integration to hold flow state in a
 process-local map. That map dies on every deploy and does not exist on a second
 instance, which turns a restart during sign-in into a silent dead end.
 
@@ -76,21 +76,21 @@ path.
 ## The publisher app
 
 The device code grant only works for a **public client**, i.e. an app Entra
-issues tokens to without a client secret. The connector's own app registration
+issues tokens to without a client secret. The integration's own app registration
 must never become one: it holds `Application.ReadWrite.OwnedBy`, so it can mint
 app registrations and secrets across the tenant. An identity with that reach and
 no secret required to speak as it is not a trade worth making for one upload.
 
-So the connector registers a **separate, minimal app** through Graph, using the
+So the integration registers a **separate, minimal app** through Graph, using the
 permission it already has:
 
 | Property | Value | Why |
 | --- | --- | --- |
 | `signInAudience` | `AzureADMyOrg` | The provisioner's SingleTenant invariant. |
 | `isFallbackPublicClient` | `true` | "Allow public client flows" — required by the device code grant. |
-| `publicClient.redirectUris` | `[]` | Deliberately empty; nothing to register per deployment. |
+| `publicClient.redirectUris` | `[]` | Deliberately empty; nothing to register per instance. |
 | `requiredResourceAccess` | `AppCatalog.ReadWrite.All`, `type: "Scope"` | Exactly one **delegated** permission. `Role` would be an app permission, which Graph refuses for this verb. |
-| password credentials | *none, ever* | It borrows the signed-in admin's rights; it can do nothing on its own. |
+| password credentials | *none, ever* | It borrows the signed-in administrator's rights; it can do nothing on its own. |
 | `uniqueName` | `omadia-teams-publisher-<tenantId>` | Idempotency key; stable across reinstalls. |
 
 It is created **lazily**, on the first `startDelegatedSignIn` — an install that
@@ -108,7 +108,7 @@ scope, and both are silent failures at sign-in time.
 **There is no rollback, deliberately.** A delete soft-deletes the object and
 reserves its `uniqueName` for 30 days, so a rollback on a half-created publisher
 app would lock the tenant out of signing in for a month. There is also nothing
-worth undoing: the app holds no secret and grants nobody anything until an admin
+worth undoing: the app holds no secret and grants nobody anything until an administrator
 consents.
 
 ## Consent
@@ -145,10 +145,10 @@ Conditional Access **authentication flows** condition for exactly this, and it
 is a common hardening baseline.
 
 In such a tenant the browser leg is refused and the poll returns
-`{ status: 'declined' }` — the same discriminant as an admin clicking cancel.
+`{ status: 'declined' }` — the same discriminant as an administrator clicking cancel.
 The `reason` field carries Entra's redacted `error_description` including its
 AADSTS code, which is the only thing that tells the two apart. **Read it before
-blaming the operator.**
+blaming the administrator.**
 
 Note also Entra's *protocol tracking*: a session established through device code
 flow stays marked, and later refreshes on that session remain subject to
@@ -157,11 +157,11 @@ authentication-flow policies.
 **If a customer tenant blocks device code flow, this design cannot work there.**
 The fallbacks, in order of preference:
 
-1. Ask the tenant admin to scope the Conditional Access policy so it excludes
+1. Ask the tenant administrator to scope the Conditional Access policy so it excludes
    the publisher app (the recommended narrow exception — the app holds one
    delegated scope and no secret).
 2. Fall back to an authorization-code flow with a redirect URI registered per
-   deployment. This is what the device code grant was chosen to avoid, but it is
+   instance. This is what the device code grant was chosen to avoid, but it is
    the only other flow that yields a delegated token without a human at a
    terminal.
 3. Manual package upload per agent — the outcome this work exists to eliminate.
@@ -169,17 +169,17 @@ The fallbacks, in order of preference:
 ## Token lifecycle
 
 - `offline_access` is requested, so the sign-in yields a **refresh token**.
-  Without one the admin would have to sign in every hour, defeating the design;
+  Without one the administrator would have to sign in every hour, defeating the design;
   a token response without one is therefore a hard failure at sign-in time
   rather than a problem discovered an hour later.
 - Entra **rotates** the refresh token on every exchange. `uploadToCatalogDelegated`
   and `refreshDelegatedToken` return the rotated set with a `refreshed` flag —
   a caller that ignores it and keeps writing back the original eventually forces
-  a pointless second admin sign-in.
-- The **caller owns persistence.** A plugin has no database, so the connector
+  a pointless second administrator sign-in.
+- The **caller owns persistence.** A plugin has no database, so the integration
   takes credentials as parameters and hands renewed ones back. It caches
   nothing and writes nothing.
-- **Signing out is forgetting (since 0.15.0, ADR 0403 in the core).**
+- **Signing out is forgetting (since 0.15.0, ADR 0403 in the kernel).**
   `forgetLocalDelegatedTokens` is synchronous and makes no network call: it
   tells the caller to delete its stored token set and returns the
   admin-consent URL. Nothing is revoked at Microsoft — the tenant's consent
@@ -193,16 +193,16 @@ The fallbacks, in order of preference:
   accepts it.
 - **A device-code flow does not survive a restart of the caller.** The flow
   handle carries the device code and is kept in memory on purpose; after a
-  restart the admin starts the sign-in again (accepted, byte5ai/idaria-m365-connector#13).
+  restart the administrator starts the sign-in again (accepted, byte5ai/idaria-m365-connector#13).
 
 ## Error taxonomy
 
 Three failure modes, three classes, because each has a different remedy:
 
-| Error | Meaning | What the operator must do |
+| Error | Meaning | What the administrator must do |
 | --- | --- | --- |
 | `DelegatedSignInRequiredError` | No delegated token was supplied. | Start the device-code sign-in. |
-| `DelegatedConsentRequiredError` | Signed in, but the tenant has not consented. | Send an admin to `adminConsentUrl`. |
+| `DelegatedConsentRequiredError` | Signed in, but the tenant has not consented. | Send an administrator to `adminConsentUrl`. |
 | `DelegatedTokenExpiredError` | The stored credential stopped working. | `recoverableByRefresh: true` → refresh (no human); `false` → sign in again. The boolean is set on every instance and is the contract (since 0.15.0 stated as required); `reason` (`'access-token-expired'` / `'refresh-token-invalid'`) is diagnostic. |
 | `DeviceCodeFlowError` | The protocol itself failed. | Read `oauthError`; check the publisher app and any Conditional Access policy. |
 
@@ -220,13 +220,13 @@ the exception — it exists to be displayed.
 `src/teamsProvisioner/redact.ts` is the last line of defence, scrubbing JWTs,
 bearer headers, named credential fields in both JSON and form encodings, and
 bare long opaque tokens from anything on the error path — including bodies the
-connector did not write. `tests/provisionerDelegatedRedaction.test.ts` drives
+integration did not write. `tests/provisionerDelegatedRedaction.test.ts` drives
 the real code paths with sentinel credentials and asserts on every log line,
 every message in the cause chain, and every field of every result.
 
 The **flow handle** returned by `startDelegatedSignIn` is documented as
 **secret-grade**: it carries the RFC 8628 `device_code`, and whoever holds that
-can redeem the token the admin is about to sign for. It is base64url-encoded
+can redeem the token the administrator is about to sign for. It is base64url-encoded
 JSON — framing, not encryption. Store it like a password, never render it, and
 drop it once the flow reaches a terminal state. Its ~15-minute protocol lifetime
 bounds the damage; the encoding does not protect it.

@@ -47,7 +47,7 @@ const DEFAULT_TOKEN_TIMEOUT_MS = 2000;
 /**
  * In-process client-credentials token cache, keyed per
  * (tenantId, clientId, scope) so one instance can serve multiple audiences
- * (Graph + ARM) and multiple identities (connector app vs. dedicated ARM
+ * (Graph + ARM) and multiple identities (integration app vs. dedicated ARM
  * service principal). Single-flight per key; entries refresh 60 s before
  * expiry; a failed fetch clears its entry so the next call retries.
  *
@@ -135,7 +135,7 @@ export const GRAPH_NOT_PERMITTED = 'not_permitted';
  * A non-2xx Graph answer. The message keeps the `graph <op> <status> …` format;
  * `status` and `code` let callers tell "not permitted" (403, `code:
  * 'not_permitted'`) from other failures without parsing the text. Example: a
- * facilitator with its own Teams bot app may lack RSC `ChannelMessage.Read.Group`
+ * moderator with its own Teams bot app may lack RSC `ChannelMessage.Read.Group`
  * in a team the deployment app is not installed in.
  */
 export class GraphRequestError extends Error {
@@ -335,7 +335,7 @@ export class GraphClient {
    * Returns the `mail` field — the addressable SMTP address — and deliberately NOT the
    * userPrincipalName, which can differ from the real email. null when the user has no mailbox,
    * the id is unknown, or the read isn't permitted (logged, returns null rather than throwing).
-   * Used by the Teams channel to key a Conductor binding by email even in 1:1 chats, where the
+   * Used by the Microsoft Teams channel to key a Conductor binding by email even in 1:1 chats, where the
    * conversation roster does not expose member email.
    */
   async getUserMail(aadObjectId: string): Promise<string | null> {

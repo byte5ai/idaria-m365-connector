@@ -79,7 +79,7 @@ class GraphOboClient {
   readonly scopes: readonly string[];
 
   // Acquire a per-user delegated access-token via OBO flow.
-  // The Teams channel hands the user's bot-framework token in;
+  // The Microsoft Teams channel hands the user's bot-framework token in;
   // returns a Graph-scoped access token.
   async acquireTokenForUser(
     userBotToken: string,
@@ -161,7 +161,7 @@ const file = await ms.app.downloadBySharingUrl(sharingUrl);
 
 ## Graph application scopes
 
-Machine-readable list of the Graph **application** permissions this connector
+Machine-readable list of the Graph **application** permissions this integration
 requests. The baseline set is use-case-driven (see `manifest.yaml`
 `setup.guide`, e.g. `Calendars.Read`, `Mail.Read`, `User.Read.All`,
 `Files.Read.All`); the Teams provisioning capability (`teamsProvisioner@1`,
@@ -171,12 +171,12 @@ extends it by exactly three scopes:
 
 | Scope | Chain step it unlocks |
 |---|---|
-| `Application.ReadWrite.OwnedBy` | `registerApplication` / `addClientSecret` — `POST /applications`, `POST /applications/{id}/addPassword`; per-agent apps stay owned by the connector app |
+| `Application.ReadWrite.OwnedBy` | `registerApplication` / `addClientSecret` — `POST /applications`, `POST /applications/{id}/addPassword`; per-agent apps stay owned by the integration app |
 | `AppCatalog.ReadWrite.All` | `getCatalogApp` and the idempotent 409 re-resolution — `GET /appCatalogs/teamsApps`. Since 0.6.0 it does **not** cover `uploadToCatalog`: Graph lists application permissions for `POST /appCatalogs/teamsApps` as "Not supported.", so that one step needs a DELEGATED token (below) |
 | `TeamsAppInstallation.ReadWriteForTeam.All` | `installToTeam` — `POST /teams/{id}/installedApps`; since 0.4.0 also `uninstallFromTeam` — `GET /teams/{id}/installedApps` + `DELETE /teams/{id}/installedApps/{installationId}` |
 | `TeamsAppInstallation.ReadWriteAndConsentForTeam.All` | Required in practice since 0.8.2: the generated app packages declare resource-specific permissions, and the plain `…ReadWriteForTeam.All` above may not consent to them. Without it a team install answers **400 `ResourceSpecificPermissionsMismatch`** |
 | `Team.ReadBasic.All` | `getTeam` (since 0.5.0) — `GET /teams/{id}?$select=id,displayName`; resolves a team id to a NAME so consumers can label a team instead of printing its GUID. Optional in practice: without consent the lookup 403s and the consumer keeps showing the id |
-| `TeamsAppInstallation.ReadWriteForChat.All` | `installToChat` (since 0.7.0) — `POST /chats/{id}/installedApps`, plus `uninstallFromChat` — `GET /chats/{id}/installedApps` + `DELETE /chats/{id}/installedApps/{installationId}`. Needed only to install an agent into a group or 1:1 CHAT; team-only deployments can leave it out |
+| `TeamsAppInstallation.ReadWriteForChat.All` | `installToChat` (since 0.7.0) — `POST /chats/{id}/installedApps`, plus `uninstallFromChat` — `GET /chats/{id}/installedApps` + `DELETE /chats/{id}/installedApps/{installationId}`. Needed only to install an agent into a group or 1:1 CHAT; team-only instances can leave it out |
 | `TeamsAppInstallation.ReadWriteAndConsentForChat.All` | Chat twin of the row above, and required for the same reason (see *Chats work on APPLICATION permissions*). This is the grant the 0.8.2 field failure was missing half of |
 
 ### Chat installs as the signed-in administrator (since 0.14.0)
@@ -185,7 +185,7 @@ The application roles above stay the baseline. On top of them, the delegated
 sign-in (see below) asks for `TeamsAppInstallation.ReadWriteAndConsentForChat`
 (`e1408a66-8f82-451b-a2f3-3c3e38f7413f`, admin consent required). A caller that
 passes `delegatedAccessToken` to `installToChat` / `uninstallFromChat` gets the
-install and the `DELETE` done as that user, so Teams names the administrator in
+install and the `DELETE` done as that user, so Microsoft Teams names the administrator in
 the chat's system line instead of a chat member. Graph only lets a user act in
 chats they are a member of; a delegated 401, 403, 404 or RSC refusal therefore
 falls back to the application call, and the result says so (`actor`,
@@ -205,14 +205,14 @@ needs no device-code sign-in; only the catalog upload does.
 
 Use `…ReadWriteForChat.All`, **not** `…ReadWriteSelfForChat.All`. The "Self"
 variants only let an app install *itself* into a chat; the provisioner installs
-the per-agent app it generated, which is a different app from the connector's
+the per-agent app it generated, which is a different app from the integration's
 own identity.
 
 One limit comes with this role, and since 0.8.2 it has a name and a fix. Graph
 documents that `…ReadWriteForChat.All` "cannot be used to install apps that
 require consent to resource-specific permissions", and the endpoint enforces it
 with **400 `ResourceSpecificPermissionsMismatch`**. The app packages this
-connector generates declare **seven** RSC permissions, so that limit is not an
+integration generates declare **seven** RSC permissions, so that limit is not an
 edge case — it is every install.
 
 The remedy is TWO things, and having only the first is what made 0.7.0–0.8.1
@@ -226,7 +226,7 @@ fail in the field:
    (`consentedPermissionSet` on the install body), and Graph requires that set
    to match the app's own `teamsAppDefinition`.
 
-Since 0.8.2 the connector does (2) by itself, in **both** directions: before
+Since 0.8.2 the integration does (2) by itself, in **both** directions: before
 each install it reads the app's declared permissions back from Graph
 (`GET /appCatalogs/teamsApps?$filter=id eq '…'&$expand=appDefinitions($select=id,authorization)`)
 and consents to exactly that set. A caller may still pass its own
@@ -250,9 +250,9 @@ test matches: with one app-only token the catalog *lookup* succeeds while the
 role and consented. No amount of consent changes that, because it is not a
 consent problem.
 
-So the connector registers a separate, minimal **publisher app** (public client,
+So the integration registers a separate, minimal **publisher app** (public client,
 no client secret, exactly the delegated `AppCatalog.ReadWrite.All` scope) and one
-tenant admin signs into it **once** via the OAuth 2.0 device authorization grant.
+tenant administrator signs into it **once** via the OAuth 2.0 device authorization grant.
 Every agent provisioned afterwards publishes automatically — there is no manual
 per-agent upload.
 
@@ -273,7 +273,7 @@ Two things worth knowing before rolling this out:
 
 - **Sign-out forgets, it does not revoke (since 0.15.0).** Call
   `forgetLocalDelegatedTokens` (the deprecated `revokeDelegatedSignIn` does the
-  same): delete the stored tokens; the tenant's consent stays until an admin
+  same): delete the stored tokens; the tenant's consent stays until an administrator
   removes it in the Entra portal.
 
 Full rationale, the publisher-app shape, the consent paths and the token
@@ -282,19 +282,19 @@ lifecycle: [`docs/teams-provisioner-delegated-publish.md`](docs/teams-provisione
 ### Consent semantics (renewed admin consent)
 
 - Adding any of these scopes to an existing app registration **requires
-  renewed admin consent**: an admin must click **Grant admin consent for
+  renewed admin consent**: an administrator must click **Grant admin consent for
   &lt;Tenant&gt;** again after the permission change. Consent granted before
   the change does not cover the new scopes.
 - **Consent sometimes only lands via REST `appRoleAssignments` + restart.**
   Field-tested failure mode: portal/CLI consent (`az ad app permission
   admin-consent`) reports success but Graph keeps returning `403`. Fix: grant
-  the app roles directly on the **connector's own** service principal —
+  the app roles directly on the **integration's own** service principal —
   `POST /servicePrincipals/{connector-sp-object-id}/appRoleAssignments` with
   body `{ "principalId": "<connector-sp-object-id>", "resourceId":
   "<graph-sp-object-id>", "appRoleId": "<role id of the missing permission>" }`
   (the Graph SP object id comes from `GET
   /servicePrincipals(appId='00000003-0000-0000-c000-000000000000')`) — then
-  **restart the middleware** so a fresh token is acquired; cached tokens
+  **restart the kernel** so a fresh token is acquired; cached tokens
   never gain roles retroactively.
 - Missing or unconsented provisioning scopes surface as the typed
   `ConsentMissingError` (`403`, carries `missingScopes` + `resource`) from
@@ -322,7 +322,7 @@ itself is executed by the wiring unit so parallel W0b units never collide in
 > Extending an existing app registration requires **renewed admin consent**:
 > click **Grant admin consent for &lt;Tenant&gt;** again. If Graph still
 > answers 403 afterwards, grant the app roles via REST `appRoleAssignments`
-> and restart the middleware — portal/CLI consent sometimes silently fails
+> and restart the kernel — portal/CLI consent sometimes silently fails
 > to apply.
 
 **de** — nach dem bestehenden Beispiel-Berechtigungen-Schritt anfügen:
@@ -339,14 +339,14 @@ itself is executed by the wiring unit so parallel W0b units never collide in
 > Erweiterte Berechtigungen einer bestehenden App-Registration erfordern
 > **erneuten Admin-Consent**: **Grant admin consent for &lt;Tenant&gt;**
 > erneut klicken. Antwortet Graph danach weiterhin mit 403, die App-Rollen
-> per REST `appRoleAssignments` zuweisen und die Middleware neu starten —
+> per REST `appRoleAssignments` zuweisen und den Kernel neu starten —
 > Portal-/CLI-Consent greift manchmal stillschweigend nicht.
 
 ## `facilitation.followup` (since 0.9.0)
 
-A third service, for native facilitators only (epic byte5ai/idaria#2043). The
+A third service, for native moderators only (epic byte5ai/idaria#2043). The
 contract (`FacilitationFollowupService`, `FollowupGrant`) lives in
-`@idaria/plugin-api` ≥ 1.55.0; this connector is its Microsoft 365 provider.
+`@idaria/plugin-api` ≥ 1.55.0; this integration is its Microsoft 365 provider.
 
 ```ts
 import {
@@ -389,7 +389,7 @@ without `grantId` keeps the allow-list as the only check.
 Operations, refusals, permissions, consent steps and the manual verification
 checklist: [`docs/facilitation-followup.md`](docs/facilitation-followup.md).
 The Graph calls were checked live at platform level (scoped free/busy, Teams
-invitation, mail accepted); the connector code itself against a fake Graph.
+invitation, mail accepted); the integration code itself against a fake Graph.
 
 ## Was NICHT geht
 
@@ -411,7 +411,7 @@ invitation, mail accepted); the connector code itself against a fake Graph.
 
 - `harness-channel-teams` — uses `app.fetchChatMessage` + `app.downloadBySharingUrl`
   for attachment handling.
-- Calendar tools in the orchestrator — use `obo.acquireTokenForUser` +
+- Calendar tools in the agent runtime — use `obo.acquireTokenForUser` +
   `calendar.findMeetingTimes` / `calendar.createEvent`.
 
 ## Versioning

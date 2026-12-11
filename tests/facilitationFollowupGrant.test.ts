@@ -82,7 +82,7 @@ function fakeKernel(grants: Record<string, KernelGrant>) {
         return Promise.resolve(refused('scope_ended', "this grant's execution scope has ended"));
       }
       if (grant.expired) return Promise.resolve(refused('expired', 'this grant has expired'));
-      if (grant.killed) return Promise.resolve(refused('kill_switch', 'stopped by an operator'));
+      if (grant.killed) return Promise.resolve(refused('kill_switch', 'stopped by an administrator'));
       if (!KIND_OPERATIONS[grant.kind].includes(request.operation)) {
         return Promise.resolve(
           refused(
@@ -216,7 +216,7 @@ describe('facilitation.followup under a kernel-issued grant (0.10.0)', () => {
     ['revoked', { revoked: true }, 'revoked'],
     ['expired', { expired: true }, 'expired'],
     ['scope ended', { scopeEnded: true }, 'scope_ended'],
-    ['operator stop', { killed: true }, 'kill_switch'],
+    ['administrator stop', { killed: true }, 'kill_switch'],
   ] as const) {
     it(`${name}: all three operations are refused before Graph`, async () => {
       const kernel = fakeKernel({

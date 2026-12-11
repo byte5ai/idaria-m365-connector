@@ -5,7 +5,7 @@
  * The Graph `addPassword` call (app-registration unit) returns the client
  * secret exactly once. This module persists that value into the plugin's own
  * secret vault via `ctx.secrets` and hands back an OPAQUE reference — the
- * deterministic vault key — so the middleware agent factory
+ * deterministic vault key — so the kernel agent factory
  * (byte5ai/idaria#863-865) can store, pass around and later revoke the
  * credential without ever holding the password itself.
  *
