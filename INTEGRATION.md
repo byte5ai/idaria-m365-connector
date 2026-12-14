@@ -342,11 +342,11 @@ itself is executed by the wiring unit so parallel W0b units never collide in
 > per REST `appRoleAssignments` zuweisen und den Kernel neu starten —
 > Portal-/CLI-Consent greift manchmal stillschweigend nicht.
 
-## `moderation.followup` (since 0.9.0)
+## `moderation.followup` (since 0.16.0; `facilitation.followup` since 0.9.0)
 
 A third service, for native moderators only (epic byte5ai/idaria#2043). The
 contract (`ModerationFollowupService`, `FollowupGrant`) lives in
-`@idaria/plugin-api` ≥ 1.55.0; this integration is its Microsoft 365 provider.
+`@idaria/plugin-api` ≥ 2.0.0 (≥ 1.55.0 under the former names); this integration is its Microsoft 365 provider.
 
 ```ts
 import {

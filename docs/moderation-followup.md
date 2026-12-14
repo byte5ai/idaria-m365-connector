@@ -1,6 +1,7 @@
 # moderation.followup@1 — follow-ups for native moderators
 
-Since 0.9.0. Issue
+Since 0.16.0 under this name; 0.9.0 to 0.15.x provided it as
+`facilitation.followup@1`. Issue
 [#18](https://github.com/byte5ai/idaria-m365-connector/issues/18), epic
 byte5ai/idaria#2043, kernel spec §5.11.
 
@@ -25,7 +26,7 @@ has into mail and calendars.
 |---|---|
 | ServiceRegistry key | `moderation.followup` |
 | Manifest capability | `moderation.followup@1` |
-| Contract | `ModerationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 1.55.0; `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
+| Contract | `ModerationFollowupService`, `FollowupGrant`, `FollowupRefusal` in `@idaria/plugin-api` ≥ 2.0.0 (≥ 1.55.0 under the former names); `grantId` and `grant_refused` with the plugin-api of byte5ai/idaria#2119 |
 | Consumer | the moderation engine plugin; it passes the grant with every call |
 | Auth | application permissions (client credentials) of the integration app |
 

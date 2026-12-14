@@ -123,7 +123,7 @@ Two field-tested gotchas:
   token expiry) after granting consent, otherwise the `403`s persist even
   though consent is in place.
 
-## Follow-ups for native moderators (since 0.9.0)
+## Follow-ups for native moderators (since 0.9.0; `moderation.followup` since 0.16.0)
 
 The integration also publishes `moderation.followup` (capability
 `moderation.followup@1`): free/busy as busy intervals only, event

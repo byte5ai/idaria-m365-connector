@@ -184,7 +184,7 @@ setup:
       administrators who sign in. Its admin consent otherwise covers every
       user, and it needs no secret.
 
-      ### 5. Follow-ups for moderators (optional, since 0.9.0)
+      ### 5. Follow-ups for moderators (optional, since 0.9.0; `moderation.followup@1` since 0.16.0)
 
       A native moderator can send the confirmed protocol and schedule the
       follow-up meetings a group agreed on (`moderation.followup@1`). It does
@@ -273,7 +273,7 @@ setup:
 
       Die dafür nötige minimale Hilfs-App legt idaria selbst an (Public Client,
       kein Client-Secret, genau eine delegierte Berechtigung:
-      `AppCatalog.ReadWrite.All`). Anmeldung in der idaria-Oberfläche starten,
+      `AppCatalog.ReadWrite.All`). Anmeldung in idaria Admin starten,
       angezeigte URL öffnen, Code eingeben, für die Organisation zustimmen.
       Meldet die Anmeldeseite, dass eine Genehmigung nötig ist, muss ein Administrator
       zuerst den von idaria angezeigten Consent-Link öffnen.
@@ -331,7 +331,7 @@ setup:
       Administratoren zuweisen, die sich anmelden. Der Admin-Consent gilt sonst für
       alle Nutzer, und die App braucht kein Secret.
 
-      ### 5. Follow-ups für Moderatoren (optional, ab 0.9.0)
+      ### 5. Follow-ups für Moderatoren (optional, ab 0.9.0; `moderation.followup@1` ab 0.16.0)
 
       Ein nativer Moderator kann das bestätigte Protokoll verschicken und die
       vereinbarten Folgetermine anlegen (`moderation.followup@1`). Er tut das

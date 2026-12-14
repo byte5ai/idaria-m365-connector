@@ -49,7 +49,7 @@ import type {
 /**
  * ServiceRegistry key. Restated here instead of imported as a value: this
  * package imports `@idaria/plugin-api` for types only, so it still loads on a
- * kernel older than 1.55.0 that has no such export. The annotation makes the
+ * kernel whose plugin-api has no such export. The annotation makes the
  * compiler fail if the contract's name ever differs.
  */
 export const MODERATION_FOLLOWUP_SERVICE_NAME: typeof CONTRACT_SERVICE_NAME =

@@ -68,7 +68,7 @@ import {
  * the typed `RegistrationOnlyOutcome`). Activation must never throw over
  * missing ARM configuration.
  *
- * Consumers (Teams channel + calendar tools) reach the accessor via
+ * Consumers (Microsoft Teams channel + calendar tools) reach the accessor via
  * `ctx.services.get<Microsoft365Accessor>('microsoft365.graph')`. They
  * should declare `de.byte5.integration.microsoft365` in their manifest's
  * `depends_on` so the kernel activates this plugin before them.

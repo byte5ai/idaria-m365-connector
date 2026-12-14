@@ -26,7 +26,7 @@ export interface SlotCacheAccessor {
  * consumers (the kernel agent factory) and permission profile
  * (`secrets.runtime_write`, ARM egress) differ from the Graph accessor's.
  *
- * Consumers (Teams channel, calendar tools, future Mail / OneDrive plugins)
+ * Consumers (Microsoft Teams channel, calendar tools, future Mail / OneDrive plugins)
  * read from here instead of holding their own Graph-client references:
  *
  *   const ms = ctx.services.get<Microsoft365Accessor>('microsoft365.graph');
