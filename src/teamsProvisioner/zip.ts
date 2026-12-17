@@ -7,7 +7,7 @@
  * `node_modules`), so a runtime `dependencies` entry can never be resolved at
  * load time — `import 'fflate'` would throw `ERR_MODULE_NOT_FOUND` in
  * production. Peers work only for packages the host itself ships. Rather than
- * bundling (which `build-zip.mjs` deliberately avoids for this connector) or
+ * bundling (which `build-zip.mjs` deliberately avoids for this integration) or
  * coupling to a host-shipped zipper, the ~120 lines of ZIP container format
  * live here: local file headers + central directory + EOCD, entries
  * deflate-compressed via `node:zlib` (always available, no dependency).

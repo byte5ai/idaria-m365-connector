@@ -23,7 +23,7 @@ import {
 // upload signs in as.
 //
 // Its whole reason for existing is that the device code grant needs a public
-// client, and the connector's own app — which holds Application.ReadWrite.OwnedBy
+// client, and the integration's own app — which holds Application.ReadWrite.OwnedBy
 // — must never become one. So this app carries no secret, exactly one delegated
 // scope, and can do nothing on its own.
 //
@@ -304,7 +304,7 @@ describe('PublisherAppClient.ensurePublisherApp — adopt path', () => {
   });
 
   it('repairs an adopted app that is missing the public-client flag', async () => {
-    // An app registered by an older connector version — or edited in the
+    // An app registered by an older integration version — or edited in the
     // portal — fails at sign-in time with a protocol error that names nothing
     // useful. Repairing here turns that into a non-event.
     const { client, calls } = harness([
@@ -368,7 +368,7 @@ describe('PublisherAppClient.ensurePublisherApp — adopt path', () => {
     // publisher app declaring only the catalog scope. Declaring is not
     // consenting — but the admin-consent URL grants what the app DECLARES, so
     // a tenant with user consent switched off could never consent to a scope
-    // that is missing here, no matter how often the admin signs in.
+    // that is missing here, no matter how often the administrator signs in.
     const catalogOnly = {
       resourceAppId: GRAPH_RESOURCE_APP_ID,
       resourceAccess: [

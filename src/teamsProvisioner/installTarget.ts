@@ -1,5 +1,5 @@
 /**
- * What KIND of Teams scope an operator-supplied identifier names — the
+ * What KIND of Teams scope an administrator-supplied identifier names — the
  * pre-flight classification the chat-install step (`install.ts`) needs before
  * it can pick an endpoint.
  *
@@ -19,7 +19,7 @@
  * | anything else             | unknown           | no                 |
  *
  * THE CHANNEL CASE IS THE POINT. A Teams app is never installed "into a
- * channel" — it is installed into the channel's TEAM. An operator who copies a
+ * channel" — it is installed into the channel's TEAM. An administrator who copies a
  * channel link out of Teams gets a `@thread.tacv2` id, and letting that reach
  * Graph buys a bare 404 that says nothing about the actual mistake. So
  * {@link classifyInstallTarget} names it and {@link ChannelTarget.hint} says
@@ -39,14 +39,14 @@
  * group chats `@thread.v2`, and everything older kept the original suffix. So
  * a legacy id is read as the kind of thing Graph listed it as, and the one
  * shape this module still refuses on sight stays the one with a wider blast
- * radius than the operator asked for — a channel.
+ * radius than the administrator asked for — a channel.
  *
  * A caveat this module cannot resolve, and does not pretend to: a legacy
  * CHANNEL id also ends `@thread.skype`, and no part of the string separates
  * the two. Reading it as a chat is the cheap way to be wrong — the id reaches
  * `POST /chats/{id}/installedApps`, which cannot install into a team, so the
  * mistake costs one refused Graph call. Reading it as a channel is the
- * expensive way to be wrong: it blocks a chat the operator can see in their
+ * expensive way to be wrong: it blocks a chat the administrator can see in their
  * own picker, which is the failure this change exists to end.
  *
  * THE AMBIGUITY IS ALSO THE POINT (byte5 field test). A bare 32-hex string
@@ -92,7 +92,7 @@ export interface ChatTarget {
 export interface ChannelTarget {
   readonly kind: 'channel';
   readonly value: string;
-  /** Operator-facing remedy — names the team id as the thing to use. */
+  /** Administrator-facing remedy — names the team id as the thing to use. */
   readonly hint: string;
 }
 
@@ -169,7 +169,7 @@ const UNKNOWN_HINT =
   'before the v2 split) or a 1:1 chat (`19:…@unq.gbl.spaces`).';
 
 /**
- * Classify an operator-supplied install target by its SHAPE.
+ * Classify an administrator-supplied install target by its SHAPE.
  *
  * Total and side-effect free: every input gets an answer, including the empty
  * string (`'unknown'`). Surrounding whitespace is trimmed — ids arrive by

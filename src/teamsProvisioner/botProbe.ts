@@ -5,7 +5,7 @@
  * WHY IT EXISTS. Azure Resource Manager can report a bot resource as healthy
  * (endpoint right, Teams channel enabled, state Succeeded) while the Bot
  * Connector rejects every call the bot makes with `401 Authorization has been
- * denied for this request` and Teams shows "invalid bot". That happened to a
+ * denied for this request` and Microsoft Teams shows "invalid bot". That happened to a
  * bot re-created under an app id that had a bot before, and it did not heal
  * (byte5ai/idaria#2043, rollout defect D10). Nothing in Graph or ARM shows
  * it. The only place that knows is the Bot Connector, asked AS the bot.
@@ -14,7 +14,7 @@
  *
  * 1. a client-credentials token for `https://api.botframework.com/.default`
  *    from the tenant's token endpoint, with the bot's app id and the secret
- *    this connector stored under `teams_bot_password:<appId>`. Source:
+ *    this integration stored under `teams_bot_password:<appId>`. Source:
  *    "Authenticate requests with the Bot Connector API", single-tenant bot
  *    (learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-authentication).
  * 2. `POST {serviceUrl}/v3/conversations` naming a member that does not exist.
@@ -25,7 +25,7 @@
  * neither a member nor a conversation, `GET /v3/conversations`, and says of
  * it: "only Direct Line and Web Chat support the get conversations endpoint"
  * (bot-framework-rest-connector-api-reference). Nothing is known about what
- * Teams answers there for either kind of bot, so it is not used.
+ * Microsoft Teams answers there for either kind of bot, so it is not used.
  *
  * THE MAPPING, and what it rests on:
  *

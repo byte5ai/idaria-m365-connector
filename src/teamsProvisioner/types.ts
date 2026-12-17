@@ -16,13 +16,13 @@
  * registrations are deprecated (07/2025), so {@link SignInAudience} models
  * exactly one value: `'AzureADMyOrg'`. The app is registered in the CUSTOMER
  * tenant ({@link TenantMode} `'customer'`); `'home'` exists only to label the
- * legacy single-bot deployment mode where the connector's own credentials
- * live in the operator's home tenant. There is deliberately no way to express
+ * legacy single-bot deployment mode where the integration's own credentials
+ * live in the administrator's home tenant. There is deliberately no way to express
  * a MultiTenant registration in these types.
  *
  * The provisioner exposes the individual chain steps (register app → client
  * secret → Azure bot → catalog upload → team install); the provisioning STATE
- * MACHINE lives middleware-side in the agent factory (byte5ai/idaria#863-865),
+ * MACHINE lives kernel-side in the agent factory (byte5ai/idaria#863-865),
  * which consumes this capability. Keep this surface minimal and typed.
  */
 
@@ -34,8 +34,8 @@ export const TEAMS_PROVISIONER_CAPABILITY = 'teamsProvisioner@1';
 /**
  * Which tenant the provisioner operates against. `'customer'` is the normal
  * (and target) mode: the Entra app is registered in the customer's tenant.
- * `'home'` labels the legacy deployment where the connector's credentials
- * belong to the operator's own tenant. MultiTenant is NOT a mode.
+ * `'home'` labels the legacy deployment where the integration's credentials
+ * belong to the administrator's own tenant. MultiTenant is NOT a mode.
  */
 export type TenantMode = 'customer' | 'home';
 
@@ -106,7 +106,7 @@ export interface AzureBot {
 }
 
 /**
- * Typed degraded outcome for the ARM step: the connector is configured with
+ * Typed degraded outcome for the ARM step: the integration is configured with
  * Graph credentials only (no subscription id / resource group / region / ARM
  * service principal), so the chain can register the Entra app but cannot
  * create the Azure bot. The degradation path (and the agent factory) branch
@@ -155,7 +155,7 @@ export interface TeamAppInstallation {
  * where either id may be missing pushes that check into every consumer.
  */
 /**
- * Whose token a chat install or removal ran on (0.14.0). Teams names the
+ * Whose token a chat install or removal ran on (0.14.0). Microsoft Teams names the
  * actor of the chat's system line from it: `'signed-in-user'` → the
  * administrator behind the delegated sign-in; `'application'` → no user, and
  * Teams attributes the line to a chat member of its own choosing.
@@ -169,7 +169,7 @@ export interface ChatAppInstallation {
   /** Graph installation id when the API returned/located one. */
   readonly installationId?: string;
   /**
-   * Whose token did the work (0.14.0). Absent from connectors < 0.14.0, which
+   * Whose token did the work (0.14.0). Absent from integration versions < 0.14.0, which
    * were always `'application'`.
    */
   readonly actor?: ChatInstallActor;
@@ -235,7 +235,7 @@ export interface UploadToCatalogInput {
    * supports this verb for delegated permissions only, so an app-only upload is
    * refused no matter which app roles are consented. The field stays optional
    * so the interface remains signature-compatible for consumers compiled
-   * against an older connector — omitting it does not fail to compile, it
+   * against an older integration — omitting it does not fail to compile, it
    * throws the typed `DelegatedSignInRequiredError` at call time, which is the
    * signal telling the caller to start the device-code sign-in.
    *
@@ -262,7 +262,7 @@ export interface InstallToChatInput {
   /**
    * SECRET. A fresh delegated access token carrying
    * `TeamsAppInstallation.ReadWriteAndConsentForChat` (0.14.0). Present → the
-   * install runs as the signed-in administrator, so Teams names them in the
+   * install runs as the signed-in administrator, so Microsoft Teams names them in the
    * chat; refused (401/403/404, RSC consent) → the app-only install of
    * before, with the reason in `delegatedFallbackReason`. Never logged, never
    * stored; the caller owns refresh and persistence.

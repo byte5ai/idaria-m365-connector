@@ -8,7 +8,7 @@
  * matrix) and returns the {@link TeamsProvisionerAccessor} that `activate()`
  * publishes under {@link TEAMS_PROVISIONER_SERVICE_NAME}. The provisioning
  * STATE MACHINE (ordering, persistence, retries across steps) lives
- * middleware-side in the agent factory (byte5ai/idaria#863-865) — this
+ * kernel-side in the agent factory (byte5ai/idaria#863-865) — this
  * surface exposes exactly the individual chain steps.
  *
  * SERVICE-BOUNDARY INVARIANT — no cleartext secrets. The app-registration
@@ -186,7 +186,7 @@ export interface TeamsProvisionerAccessor {
    * Ask the Bot Connector, AS the bot, whether it knows the bot (since 0.9.2).
    *
    * `getBot` reads Azure Resource Manager, which reports a bot as healthy that
-   * the Bot Connector rejects with 401 and Teams shows as invalid: a bot
+   * the Bot Connector rejects with 401 and Microsoft Teams shows as invalid: a bot
    * re-created under an app id that had a bot before (byte5ai/idaria#2043,
    * rollout defect D10). `rejected` is that verdict; `unverified` means
    * nothing was learned (no stored secret, network, 5xx) and must not block.
@@ -221,7 +221,7 @@ export interface TeamsProvisionerAccessor {
    * the possibly-rotated token set for persistence.
    *
    * FEATURE-DETECT it (`typeof provisioner.uploadToCatalogDelegated ===
-   * 'function'`) — same reason as {@link uninstallFromTeam}: the middleware
+   * 'function'`) — same reason as {@link uninstallFromTeam}: the kernel
    * mirrors this contract structurally rather than importing it.
    */
   uploadToCatalogDelegated(
@@ -229,15 +229,15 @@ export interface TeamsProvisionerAccessor {
   ): Promise<DelegatedCatalogUploadResult>;
 
   /**
-   * Begin the one-time admin sign-in that makes catalog publishing possible
+   * Begin the one-time administrator sign-in that makes catalog publishing possible
    * (since 0.6.0, byte5ai/idaria#924).
    *
    * Provisions the tenant's publisher app on first use (idempotent, no secret,
    * one delegated scope) and starts an RFC 8628 device-code flow against it.
-   * Show `userCode` and `verificationUri` to the operator; keep `flowHandle`
+   * Show `userCode` and `verificationUri` to the administrator; keep `flowHandle`
    * like a password and feed it to {@link pollDelegatedSignIn}.
    *
-   * Call it only when the operator is ready — the code expires ~15 minutes
+   * Call it only when the administrator is ready — the code expires ~15 minutes
    * from this call, not from when they read it.
    */
   startDelegatedSignIn(input?: {
@@ -252,7 +252,7 @@ export interface TeamsProvisionerAccessor {
    *
    * `'pending'` carries the interval to wait; `'succeeded'` carries the tokens
    * to persist; `'expired'` and `'declined'` are terminal and need a new flow.
-   * Read `reason` on `'declined'` before blaming the admin — a tenant that
+   * Read `reason` on `'declined'` before blaming the administrator — a tenant that
    * blocks device code flow by Conditional Access lands there too.
    */
   pollDelegatedSignIn(input: {
@@ -266,7 +266,7 @@ export interface TeamsProvisionerAccessor {
    *
    * It describes ONLY the token set it is handed: `signedIn: true` means a
    * credential is stored, not that Microsoft still accepts it. That is only
-   * knowable by using it (ADR 0403 in the core).
+   * knowable by using it (ADR 0403 in the kernel).
    */
   getDelegatedSignInStatus(input: {
     /** The persisted token set, or `undefined` when nobody has signed in. */
@@ -283,18 +283,18 @@ export interface TeamsProvisionerAccessor {
   }): Promise<DelegatedTokenSet>;
 
   /**
-   * End the delegated sign-in locally (since 0.15.0, ADR 0403 in the core).
+   * End the delegated sign-in locally (since 0.15.0, ADR 0403 in the kernel).
    *
    * SYNCHRONOUS and LOCAL by contract: no network call, nothing changes at
-   * Microsoft. The connector holds no tokens, so signing out is the caller
+   * Microsoft. The integration holds no tokens, so signing out is the caller
    * DISCARDING what it stored — that is what the result instructs. The
    * tenant's consent for the publisher app stays; the result carries the
-   * portal URL where an admin withdraws it by hand.
+   * portal URL where an administrator withdraws it by hand.
    *
    * Server-side revocation is deliberately not attempted. Microsoft offers no
    * per-token revocation; `revokeSignInSessions` would sign the administrator
    * out of every application, and removing the tenant grant needs
-   * `DelegatedPermissionGrant.ReadWrite.All`, which this connector does not
+   * `DelegatedPermissionGrant.ReadWrite.All`, which this integration does not
    * have and should not get for one upload. Deleting the publisher app would
    * reserve its `uniqueName` for 30 days and lock the tenant out of signing in
    * again (byte5ai/idaria#916).
@@ -334,9 +334,9 @@ export interface TeamsProvisionerAccessor {
    * answers `{ outcome: 'already-absent' }` instead of throwing.
    *
    * Consumers must FEATURE-DETECT this method (`typeof
-   * provisioner.uninstallFromTeam === 'function'`): the middleware mirrors
-   * this contract structurally rather than importing it, so a middleware
-   * running against a connector < 0.4.0 has to keep its old
+   * provisioner.uninstallFromTeam === 'function'`): the kernel mirrors
+   * this contract structurally rather than importing it, so a kernel
+   * running against an integration < 0.4.0 has to keep its old
    * not-supported branch.
    */
   uninstallFromTeam(
@@ -354,7 +354,7 @@ export interface TeamsProvisionerAccessor {
    * (`TeamsAppInstallation.ReadWriteForChat.All`) — no delegated sign-in, no
    * protected-API request form — unless the caller passes
    * `delegatedAccessToken` (since 0.14.0): then it runs as the signed-in
-   * administrator, so Teams names them in the chat, and falls back to the
+   * administrator, so Microsoft Teams names them in the chat, and falls back to the
    * application call when the user may not (see `docs/teams-provisioner.md`,
    * "Chat install actor"). `value.actor` says which one ran.
    *
@@ -366,13 +366,13 @@ export interface TeamsProvisionerAccessor {
    * before any network call, carrying the remedy; a well-formed chat Graph
    * cannot resolve throws `ChatNotFoundError`, which is deliberately a
    * different type from the team direction's not-found. Use
-   * {@link classifyInstallTarget} to route an operator-supplied id to the
+   * {@link classifyInstallTarget} to route an administrator-supplied id to the
    * right method in the first place.
    *
    * FEATURE-DETECT it (`typeof provisioner.installToChat === 'function'`) —
-   * same reason as {@link uninstallFromTeam}: the middleware mirrors this
-   * contract structurally rather than importing it, so a middleware running
-   * against a connector < 0.7.0 must keep its team-only branch.
+   * same reason as {@link uninstallFromTeam}: the kernel mirrors this
+   * contract structurally rather than importing it, so a kernel running
+   * against an integration < 0.7.0 must keep its team-only branch.
    */
   installToChat(
     input: InstallToChatRequest,
@@ -400,7 +400,7 @@ export interface TeamsProvisionerAccessor {
    * Resolve one team id to its display name (since 0.5.0).
    *
    * Every other method here addresses a team by GUID, which is also all the
-   * consumer can show an operator. This is the step that turns
+   * consumer can show an administrator. This is the step that turns
    * `19:…@thread.tacv2` into "Marketing". Read-only, and NOT an enumeration:
    * it answers for an id the caller already holds.
    *
@@ -409,15 +409,15 @@ export interface TeamsProvisionerAccessor {
    * keep showing the id.
    *
    * FEATURE-DETECT it, for the same reason as {@link uninstallFromTeam}: the
-   * middleware mirrors this contract structurally rather than importing it,
-   * so a middleware running against a connector < 0.5.0 must keep its
+   * kernel mirrors this contract structurally rather than importing it,
+   * so a kernel running against an integration < 0.5.0 must keep its
    * id-only branch.
    */
   getTeam(input: GetTeamInput): Promise<GetTeamResult>;
 
   /**
    * Every team in the organisation (since 0.8.0) — the list a target picker
-   * offers instead of asking an operator to type an id.
+   * offers instead of asking an administrator to type an id.
    *
    * The counterpart to {@link getTeam}: that one names an id you have, this
    * one produces the ids that exist. Application permissions
@@ -425,7 +425,7 @@ export interface TeamsProvisionerAccessor {
    * Since 0.9.1 the array carries a non-enumerable `truncated`: `true` when
    * the page bound stopped the listing early.
    *
-   * FEATURE-DETECT it, as with every method here — the middleware mirrors this
+   * FEATURE-DETECT it, as with every method here — the kernel mirrors this
    * contract structurally rather than importing it.
    */
   listTeams(): Promise<TeamList>;
@@ -438,10 +438,10 @@ export interface TeamsProvisionerAccessor {
    * application-permission route for listing chats at all. Bare `GET /chats`
    * is delegated-only, and the application form is the per-user
    * `GET /users/{id}/chats`, which would mean enumerating every user in the
-   * tenant to assemble a list of conversations the operator is mostly not in.
+   * tenant to assemble a list of conversations the administrator is mostly not in.
    * See `targets.ts` for the full reasoning.
    *
-   * WHAT THIS COSTS THE OPERATOR: the sign-in now asks for `Chat.ReadBasic` in
+   * WHAT THIS COSTS THE ADMINISTRATOR: the sign-in now asks for `Chat.ReadBasic` in
    * addition to `AppCatalog.ReadWrite.All`, and a credential stored before
    * 0.8.0 cannot grow that scope by refreshing — the administrator signs in
    * once more. Publishing is untouched by this; only chat listing needs the
@@ -525,7 +525,7 @@ export interface TeamsProvisionerAccessor {
 /** Everything {@link createTeamsProvisioner} needs — assembled by `activate()`. */
 export interface CreateTeamsProvisionerOptions {
   /**
-   * The connector's Bot-Framework app credential — always the Graph identity
+   * The integration's Bot-Framework app credential — always the Graph identity
    * (`microsoft_tenant_id` / `microsoft_app_id` / `microsoft_app_password`).
    */
   readonly graphCredential: AadClientCredential;
@@ -681,7 +681,7 @@ export function createTeamsProvisioner(
     },
     pollDelegatedSignIn: (input) =>
       // The handle carries tenant + client id, so the constructor arguments
-      // here are placeholders the poll never reads. Passing the connector's
+      // here are placeholders the poll never reads. Passing the integration's
       // own tenant keeps the object well-formed without a Graph lookup.
       authFor(
         options.graphCredential.tenantId,
@@ -759,7 +759,7 @@ export {
   UniqueNameReservedError,
   BotHandleUnavailableError,
   // Chat-install taxonomy (0.7.0) — a chat 404 and a wrong-kind target id
-  // each carry their own operator remedy.
+  // each carry their own administrator remedy.
   ChatNotFoundError,
   InstallTargetMismatchError,
   // 0.13.2 — Graph still lists an installation whose DELETE answered 404:
@@ -887,7 +887,7 @@ export type {
 } from './appRegistration.js';
 
 // Install-target enumeration (0.8.0) — the lists a picker offers so an
-// operator never types a team or chat id by hand again.
+// administrator never types a team or chat id by hand again.
 export { TEAM_LIST_SCOPE } from './targets.js';
 export type {
   ChatList,
@@ -954,7 +954,7 @@ export type {
 } from './install.js';
 
 // Install-target classification (0.7.0) — pure, network-free, and the way a
-// consumer routes an operator-supplied id to installToTeam vs installToChat.
+// consumer routes an administrator-supplied id to installToTeam vs installToChat.
 export { classifyInstallTarget, isChatTarget } from './installTarget.js';
 export type {
   AmbiguousTarget,

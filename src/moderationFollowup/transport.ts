@@ -1,5 +1,5 @@
 /**
- * App-only Graph transport for the facilitation follow-up service.
+ * App-only Graph transport for the moderation follow-up service.
  *
  * The transport cannot express anything but the three follow-up calls: it
  * takes an operation name, not a URL, and every operation is a POST against
@@ -10,7 +10,7 @@
  *
  * Tokens come from the client-credentials flow (application permissions). The
  * delegated clients (`graphObo.ts`, `graphCalendarClient.ts`, `/me/...`) are
- * not involved: a facilitator acts for no user.
+ * not involved: a moderator acts for no user.
  */
 
 import {
@@ -21,7 +21,7 @@ import {
 
 const GRAPH_BASE_URL = 'https://graph.microsoft.com/v1.0';
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
-/** Follow-ups run after a facilitation closed, not on the Teams hot path. */
+/** Follow-ups run after a moderation closed, not on the Teams hot path. */
 const TOKEN_TIMEOUT_MS = 10_000;
 
 /** The complete set of Graph calls this service can make. */

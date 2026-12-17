@@ -184,7 +184,7 @@ function parsedBody(call: FetchCall): Record<string, unknown> {
 }
 
 // ---------------------------------------------------------------------------
-// Contract shape. The middleware compiles against the structural signature
+// Contract shape. The kernel compiles against the structural signature
 // `(input: { chatId, teamsAppId }) => Promise<Idempotent<{ chatId, teamsAppId }>>`
 // rather than importing our types, so assert that our richer result (which
 // adds the optional installationId) still satisfies it.
@@ -597,7 +597,7 @@ describe('ChatInstallClient.installToChat — resource-specific consent', () => 
     );
 
     // No RSC declared → the plain role is all the call needs, and asking for
-    // more would have an operator grant a wider role than the install uses.
+    // more would have an administrator grant a wider role than the install uses.
     const withoutRsc = harness([
       route(CHAT_PATH, { status: 403, body: { error: { code: 'Forbidden' } } }),
     ]);
@@ -1008,7 +1008,7 @@ describe('ChatInstallClient.uninstallFromChat', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 0.14.0 — delegated first, app-only as the fallback. Teams names the actor of
+// 0.14.0 — delegated first, app-only as the fallback. Microsoft Teams names the actor of
 // the chat's system line from the token: with a delegated one it is the
 // signed-in administrator, with an app-only one a chat member of Teams' choice.
 // ---------------------------------------------------------------------------

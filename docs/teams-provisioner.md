@@ -10,7 +10,7 @@ credentials issue [byte5ai/idaria-m365-connector#2](https://github.com/byte5ai/i
 
 Run multiple idaria agents as separate named bot identities in the same
 Microsoft Teams channel: **1 agent = 1 Entra app + 1 Azure bot + 1 generated
-Teams app package**. The M365 connector gains a `teamsProvisioner@1`
+Teams app package**. The M365 integration gains a `teamsProvisioner@1`
 capability covering the full chain:
 
 1. **Entra app registration** — Graph `POST /applications`
@@ -20,7 +20,7 @@ capability covering the full chain:
 5. **Team install** — Graph `POST /teams/{id}/installedApps`
 
 The provisioning **state machine** (ordering, persistence, retries across
-steps) lives middleware-side in the agent factory
+steps) lives kernel-side in the agent factory
 (byte5ai/idaria#863–#865); this capability exposes exactly the individual
 steps, keeping the public surface minimal and typed.
 
@@ -129,9 +129,9 @@ Errors map like the install direction: 403 →
 (the same scope covers reading and removing an installation), exhausted 429
 backoff → `ProvisioningThrottledError`.
 
-> **Consumers must feature-detect.** The middleware mirrors this contract
-> structurally rather than importing it, so a middleware talking to a
-> connector `< 0.4.0` must keep its not-supported branch
+> **Consumers must feature-detect.** The kernel mirrors this contract
+> structurally rather than importing it, so a kernel talking to an
+> integration `< 0.4.0` must keep its not-supported branch
 > (`typeof provisioner.uninstallFromTeam === 'function'`) instead of crashing.
 
 ### Chat install — `installToChat` / `uninstallFromChat` (since 0.7.0)
@@ -229,12 +229,12 @@ treats **both** 409 and a Bad-Request-shaped duplicate (400 carrying the
   `isTransientProvisioningFailure` returns `false`.
 - **A wrong-KIND id fails before the network.** `installToChat` classifies the
   id by shape first and throws `InstallTargetMismatchError` — carrying a `hint`
-  in operator language — for a channel id, a team GUID, or an unrecognised
+  in administrator language — for a channel id, a team GUID, or an unrecognised
   string. The uninstall direction is gentler about a chat that is *gone*
   (`'already-absent'`, since "make sure it is not installed" is already
   satisfied) but applies the same shape check.
 
-#### Routing an operator-supplied id — `classifyInstallTarget`
+#### Routing an administrator-supplied id — `classifyInstallTarget`
 
 Pure, network-free, exported. It says what an id *looks like*, never whether it
 exists:
@@ -263,8 +263,8 @@ those rather than resolving them.
 
 > **Consumers must feature-detect** `installToChat` / `uninstallFromChat`
 > (`typeof provisioner.installToChat === 'function'`) — same reason as
-> `uninstallFromTeam`: the middleware mirrors this contract structurally
-> rather than importing it, so a middleware talking to a connector `< 0.7.0`
+> `uninstallFromTeam`: the kernel mirrors this contract structurally
+> rather than importing it, so a kernel talking to an integration `< 0.7.0`
 > must keep its team-only branch.
 
 ### Idempotency — "already exists" is not an error
@@ -300,7 +300,7 @@ Since 0.9.3 a **403** on `addPassword` or on `POST /servicePrincipals` is read
 the same way and retried on the same budget. The registration was written
 seconds earlier with `Application.ReadWrite.OwnedBy`, so the permission is
 granted; what has not arrived yet is the new object's owner. Until 0.9.2 that
-403 was reported as `ConsentMissingError` and sent the operator to a tenant
+403 was reported as `ConsentMissingError` and sent the administrator to a tenant
 administrator (byte5ai/idaria#2043 D22). An exhausted budget raises
 `DirectoryReplicationError` with `lastStatus: 403`. A 403 on
 `POST /applications` or on the `uniqueName` lookup is still missing consent.
@@ -316,17 +316,17 @@ recycle bin cannot be read (it needs `Application.ReadWrite.All`), the
 permanent delete fails, or Entra has not released the name after the
 replication budget, the step raises `UniqueNameReservedError`, whose message
 says *why* the name is unavailable and which object to act on — instead of a
-bare "already exists" about an object the operator cannot find.
+bare "already exists" about an object the administrator cannot find.
 
 ### A deleted identity is over (since 0.9.2, byte5ai/idaria#2043 D10)
 
-At the rollout of native facilitators a reset soft-deleted an app registration
+At the rollout of native moderators a reset soft-deleted an app registration
 and asked for the purge milliseconds later. The tombstone had not replicated
-into the recycle bin, the purge answered 404, the connector reported
+into the recycle bin, the purge answered 404, the integration reported
 `already-absent`, the next run restored the application (same client id) and
 re-created the bot resource under that app id. The Bot Connector answered
 `401 Authorization has been denied for this request` for that bot from then on
-(observed for 52 minutes, no recovery), Teams showed "invalid bot", and Azure
+(observed for 52 minutes, no recovery), Microsoft Teams showed "invalid bot", and Azure
 Resource Manager reported the resource as healthy. Four rules follow.
 
 **1. A purge says only what it established.** `purgeDeletedAppRegistration`
@@ -335,10 +335,10 @@ answers:
 | Outcome | Meaning |
 |---|---|
 | `purged` | Entra removed the recycle-bin entry now |
-| `already-absent` | the recycle bin was read and does not hold the entry, and this connector did not delete the application in the last 10 minutes |
+| `already-absent` | the recycle bin was read and does not hold the entry, and this integration did not delete the application in the last 10 minutes |
 | `unconfirmed` (new) | neither could be established; `detail` says why. Ask again; do not provision on top |
 
-After a delete made through the same connector process the purge looks into
+After a delete made through the same integration process the purge looks into
 the recycle bin up to 6 times (about 30 s), purges the tombstone when it
 appears, and answers `unconfirmed` when it does not. A recycle bin that cannot
 be read also answers `unconfirmed`: until 0.9.1 that was `already-absent`.
@@ -353,7 +353,7 @@ free". The kernel's reset uses it to confirm a purge.
 
 **3. `createAppRegistration` never restores.** See "The recycle bin" above. A
 live application under the name is adopted as before, except one this
-connector deleted moments ago whose delete has not replicated: that one is
+integration deleted moments ago whose delete has not replicated: that one is
 waited for and purged.
 
 **4. No second bot resource under an app id that had one.** `deleteBot` reads
@@ -397,7 +397,7 @@ would be wrong only if a healthy bot answered 401 to it.
 `GET /v3/conversations`, which needs no member, and says "only Direct Line and
 Web Chat support the get conversations endpoint"
 ([Bot Connector API reference](https://learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-api-reference)).
-What Teams answers there is unknown, so it is not used.
+What Microsoft Teams answers there is unknown, so it is not used.
 
 The service URL is the public-cloud one. GCC, GCC High and DoD have their own
 and are not supported by the probe.
@@ -438,13 +438,13 @@ other credential on the app untouched.
 When the ARM setup fields are absent, `createBot` returns the typed
 `RegistrationOnlyOutcome` (`kind: 'registration-only'`,
 `reason: 'arm-not-configured'`, `missingSetupFields`). The chain can still
-register the Entra app + upload the package; the operator creates the bot
+register the Entra app + upload the package; the administrator creates the bot
 manually. `canCreateBots` lets callers pre-flight this.
 
 ## Chat install actor (since 0.14.0)
 
-Teams writes a system line for every chat install and removal and names an
-actor. With an app-only token there is no user, and Teams named a chat member
+Microsoft Teams writes a system line for every chat install and removal and names an
+actor. With an app-only token there is no user, and Microsoft Teams named a chat member
 in the field (the chat's creator, as far as can be told). `installToChat` and
 `uninstallFromChat` therefore take an optional `delegatedAccessToken` with the
 delegated `TeamsAppInstallation.ReadWriteAndConsentForChat`:
@@ -459,9 +459,9 @@ delegated `TeamsAppInstallation.ReadWriteAndConsentForChat`:
 | anything else (429 budget, 5xx, bad id) | thrown, no retry | — | — |
 
 No token passed → app-only as before, `actor: 'application'`. The lookup that
-finds the installation id stays app-only; only the write that Teams reports
+finds the installation id stays app-only; only the write that Microsoft Teams reports
 runs delegated. The caller owns the token's refresh and persistence; the
-connector never logs or stores it. A refresh asks for the scopes the stored
+integration never logs or stores it. A refresh asks for the scopes the stored
 credential carries, so a credential from before 0.14.0 keeps refreshing
 without the new consent.
 
@@ -473,7 +473,7 @@ snake_case messages). Base class `TeamsProvisionerError` for catch-all.
 
 | Error | When | Carries |
 |---|---|---|
-| `ConsentMissingError` | Graph/ARM 403, permission or admin consent missing | `missingScopes`, `resource: 'graph' \| 'arm'` — so the middleware factory can fall back (deep-link consent card) |
+| `ConsentMissingError` | Graph/ARM 403, permission or admin consent missing | `missingScopes`, `resource: 'graph' \| 'arm'` — so the kernel factory can fall back (deep-link consent card) |
 | `ProvisioningThrottledError` | 429 backoff budget exhausted, or a Retry-After hint beyond the 60 s backoff cap | `retryAfterSeconds?`, `resource` |
 | `ArmNotConfiguredError` | ARM step demanded while setup fields missing | `missingSetupFields` |
 | `CapabilityUnavailableError` | Vault write/delete attempted but the kernel did not hand out `secrets.set`/`secrets.delete` (manifest lacks `permissions.secrets.runtime_write`) | `missingPermission`, `operation: 'set' \| 'delete'` |
@@ -524,7 +524,7 @@ are optional — absence triggers registration-only mode, never a crash.
 
 ## Consumers
 
-The middleware agent factory (byte5ai/idaria#863–#865) resolves the service
+The kernel agent factory (byte5ai/idaria#863–#865) resolves the service
 via the registry and drives the chain; the channel-teams installer units
 (W2) consume the install step's results.
 

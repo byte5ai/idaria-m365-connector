@@ -174,7 +174,7 @@ describe('deleteAppPassword (rollback)', () => {
 
   it('rejects refs outside the teams_bot_password namespace before deleting', async () => {
     const { accessor, deleted } = fakeSecrets({ writable: true });
-    // Never delete a foreign vault entry, e.g. the connector's own
+    // Never delete a foreign vault entry, e.g. the integration's own
     // 'microsoft_app_password'.
     await assert.rejects(
       deleteAppPassword(accessor, 'microsoft_app_password'),

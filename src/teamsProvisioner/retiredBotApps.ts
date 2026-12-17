@@ -10,7 +10,7 @@
  * WHERE IT IS KEPT. In the plugin vault, one entry per app id under
  * `teams_retired_bot_app:<appId>`, next to `teams_bot_password:<appId>`. The
  * value is not a secret (a timestamp and the handle); the vault is the only
- * store this connector has that survives a restart, and the record has to:
+ * store this integration has that survives a restart, and the record has to:
  * the delete and the next create are separate provisioning runs. Without
  * `permissions.secrets.runtime_write` the record lives in memory only, which
  * still covers a delete and a create within one process.

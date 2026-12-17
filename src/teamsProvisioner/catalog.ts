@@ -34,13 +34,13 @@
  * All HTTP goes through the shared {@link ProvisioningHttp} choke point (one
  * token cache, Retry-After-honouring 429 backoff → `ProvisioningThrottledError`
  * when exhausted, 403 → `ConsentMissingError`). The typed 403 is load-bearing:
- * the middleware agent factory (byte5ai/idaria#863-865) branches on it to fall
+ * the kernel agent factory (byte5ai/idaria#863-865) branches on it to fall
  * back. This module opens no second token cache and does no fetch of its own.
  *
  * The DELEGATED publish translates that 403 one step further, into
  * `DelegatedConsentRequiredError` — on that path an app role was never
  * involved, so reporting a missing APPLICATION permission would point the
- * operator at the wrong registration entirely.
+ * administrator at the wrong registration entirely.
  */
 
 import {
@@ -114,7 +114,7 @@ const REMOVE_STEP = 'appCatalogs.teamsApps.remove';
  * Fallback for DelegatedConsentRequiredError.adminConsentUrl when this client
  * was built without a delegated-auth client (only reachable via the low-level
  * uploadToCatalog seam). A sentence beats an empty string: the caller still has
- * to show an operator SOMETHING actionable.
+ * to show an administrator SOMETHING actionable.
  */
 const UNKNOWN_CONSENT_URL_HINT =
   '(resolve the publisher app first — call startDelegatedSignIn to obtain the admin-consent URL)';
@@ -126,7 +126,7 @@ export interface DelegatedCatalogUploadResult {
   /**
    * The token set to persist. `refreshed` says whether it CHANGED — a caller
    * that ignores it and never writes back will eventually force a needless
-   * second admin sign-in, because Entra rotates the refresh token.
+   * second administrator sign-in, because Entra rotates the refresh token.
    */
   readonly tokens: DelegatedTokenSet;
   readonly refreshed: boolean;
@@ -207,7 +207,7 @@ export interface CatalogUploadClientOptions {
 
 /**
  * Publish Teams app packages into the tenant app catalog. One step client
- * per provisioner; ordering across chain steps stays middleware-side (agent
+ * per provisioner; ordering across chain steps stays kernel-side (agent
  * factory, byte5ai/idaria#863-865).
  */
 export class CatalogUploadClient {
@@ -230,12 +230,12 @@ export class CatalogUploadClient {
    * access token when it is stale, publish, and hand the (possibly rotated)
    * token set back for persistence.
    *
-   * This is the method the middleware should call. {@link uploadToCatalog}
+   * This is the method the kernel should call. {@link uploadToCatalog}
    * remains the lower-level seam for a caller that already has a fresh access
    * token in hand.
    *
    * @throws {DelegatedTokenExpiredError} `'refresh-token-invalid'` — the stored
-   *   credential is dead; an admin must sign in again.
+   *   credential is dead; an administrator must sign in again.
    * @throws {DelegatedConsentRequiredError} tenant consent is missing or was
    *   withdrawn; the error carries the admin-consent URL.
    */
@@ -274,7 +274,7 @@ export class CatalogUploadClient {
    *   token aged out mid-flight; refresh and retry.
    * - 403 → `DelegatedConsentRequiredError` carrying the admin-consent URL.
    *   The app-only `ConsentMissingError` cannot apply here: the call did not
-   *   use an app identity, so telling an operator to grant an app role would
+   *   use an app identity, so telling an administrator to grant an app role would
    *   send them to fix something that was never the problem.
    * - 429 → retried by the http layer honouring `Retry-After`; exhausted
    *   budget → `ProvisioningThrottledError`.
@@ -374,7 +374,7 @@ export class CatalogUploadClient {
    * The translation is the point. Left alone, the shared http layer maps a 403
    * to `ConsentMissingError` naming an APPLICATION permission — correct for
    * every other step, actively misleading for this one, where the fix is a
-   * tenant grant on the publisher app and not an app role on the connector.
+   * tenant grant on the publisher app and not an app role on the integration.
    * A 401 likewise arrives as a generic request error when it actually means
    * "your user token aged out; refresh it".
    */

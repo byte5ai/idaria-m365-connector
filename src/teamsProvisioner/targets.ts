@@ -1,8 +1,8 @@
 /**
  * Install-target ENUMERATION for `teamsProvisioner@1` (0.8.0): the lists an
- * operator picks from, instead of typing an id.
+ * administrator picks from, instead of typing an id.
  *
- * WHY IT EXISTS. Until now every install path took an id the operator had to
+ * WHY IT EXISTS. Until now every install path took an id the administrator had to
  * produce by hand, and the field test showed what that costs: a pasted
  * identifier that was neither a team nor a channel travelled through several
  * steps and surfaced as an unexplained 404 far from where it was entered.
@@ -26,8 +26,8 @@
  * Deliberately NOT `GET /groups?$filter=resourceProvisioningOptions/Any(x:x eq
  * 'Team')`. That query works and returns the same set, but it reads the
  * DIRECTORY, so it needs `Group.Read.All` (or `Directory.Read.All`) — neither
- * of which this connector's documented consent list contains. It would
- * therefore succeed in a tenant whose admin happened to grant broad directory
+ * of which this integration's documented consent list contains. It would
+ * therefore succeed in a tenant whose administrator happened to grant broad directory
  * rights and answer 403 in every tenant that followed the setup guide, which
  * is the worst possible failure distribution: it passes the test you run and
  * fails at the customer.
@@ -39,13 +39,13 @@
  * delegated permissions only; the application form it documents is
  * `GET /users/{id}/chats`, i.e. one user at a time. Enumerating a tenant that
  * way means listing every user and paging each one's chats — O(users) round
- * trips to build a list that would then show an operator thousands of
+ * trips to build a list that would then show an administrator thousands of
  * conversations they are not in. That is not a slower version of the right
  * answer, it is the wrong answer.
  *
  * So the picker reads `GET /me/chats` with a DELEGATED token: exactly the
  * chats of the administrator who signed in, which are exactly the ones they
- * can meaningfully drop an agent into. The connector already holds such a
+ * can meaningfully drop an agent into. The integration already holds such a
  * credential since 0.6.0 (the catalog-publish sign-in), and 0.8.0 widens that
  * sign-in by one scope, {@link CHAT_READ_DELEGATED_SCOPE}.
  *
@@ -250,7 +250,7 @@ export class InstallTargetsClient {
    *
    * Entries without a usable `displayName` are dropped rather than shown as a
    * blank row: an unlabelled option in a picker is worse than one fewer
-   * option, and the operator can still paste the id if they genuinely mean it.
+   * option, and the administrator can still paste the id if they genuinely mean it.
    *
    * @throws {ConsentMissingError} 403, carrying {@link TEAM_LIST_SCOPE}.
    */
@@ -281,7 +281,7 @@ export class InstallTargetsClient {
    * the end.
    *
    * See the module doc for why this is delegated and cannot be otherwise. The
-   * three pre-flight checks all exist to fail with something an operator can
+   * three pre-flight checks all exist to fail with something an administrator can
    * act on, BEFORE a Graph call is spent producing a 401/403 that would need
    * interpreting anyway:
    *
@@ -438,7 +438,7 @@ export class InstallTargetsClient {
    * Turn an app-only-shaped failure into the delegated vocabulary.
    *
    * A 403 here is NOT a missing app role — no app identity was involved — so
-   * reporting `ConsentMissingError` would send an operator to grant an
+   * reporting `ConsentMissingError` would send an administrator to grant an
    * application permission that could never have helped. Same reasoning as the
    * catalog client's delegated publish path.
    */

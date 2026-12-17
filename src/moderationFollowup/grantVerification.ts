@@ -4,7 +4,7 @@
  *
  * A caller that states `grant.grantId` runs under a kernel-issued grant. The
  * kernel then decides whether that grant is live (not revoked, not expired,
- * its execution scope open, no operator stop) and covers the operation and
+ * its execution scope open, no administrator stop) and covers the operation and
  * every address it reaches. This module asks and turns the answer into one of
  * three results; `grant.allowed` stays the provider's own second check.
  *

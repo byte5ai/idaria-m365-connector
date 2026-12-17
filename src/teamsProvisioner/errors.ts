@@ -26,7 +26,7 @@ export abstract class TeamsProvisionerError extends Error {
 /**
  * Thrown when Graph or ARM answers 403 because an application permission /
  * role assignment has not been granted (or admin consent is missing). Carries
- * the missing scope set so the middleware agent factory can fall back (e.g.
+ * the missing scope set so the kernel agent factory can fall back (e.g.
  * to the deep-link consent card) and render an actionable message.
  *
  * NAME COLLISION, on purpose distinct: `graphObo.ts` exports
@@ -101,7 +101,7 @@ export class ArmNotConfiguredError extends TeamsProvisionerError {
  * Thrown when a runtime secret write/delete is attempted but the kernel did
  * not hand out `secrets.set` / `secrets.delete` — i.e. the manifest does not
  * declare `permissions.secrets.runtime_write` (or the kernel predates
- * Spec 004). Carries the manifest permission to declare so the operator/dev
+ * Spec 004). Carries the manifest permission to declare so the administrator/dev
  * message is actionable. Fourth member of the taxonomy (added by the
  * secret-store unit; the spec's original three classes cover the network
  * paths, this one covers the vault capability gate).
@@ -220,7 +220,7 @@ export class DirectoryReplicationError extends TeamsProvisionerError {
     last?: DirectoryReplicationLastAnswer,
   ) {
     // The 404 message is unchanged. A 403 says so in the message too: without
-    // that an operator cannot tell it from the 404 case, and it is the one
+    // that an administrator cannot tell it from the 404 case, and it is the one
     // that used to be reported as missing admin consent.
     super(
       last?.status === 403
@@ -258,7 +258,7 @@ export const DELETED_ITEM_RETENTION_DAYS = 30;
  * name for {@link DELETED_ITEM_RETENTION_DAYS} days after a delete, while the
  * object is invisible in every normal listing.
  *
- * Exists so the operator no longer sees a bare "already exists" for an object
+ * Exists so the administrator no longer sees a bare "already exists" for an object
  * they cannot find anywhere: the message says WHY the name is unavailable,
  * for how long, and which object to purge.
  */
@@ -342,7 +342,7 @@ export class BotHandleUnavailableError extends TeamsProvisionerError {
  * exist, or it is invisible to this tenant app.
  *
  * A SEPARATE CLASS FROM THE TEAM DIRECTION ON PURPOSE. Both are "404 on the
- * install target", and that is where the similarity ends — the operator's next
+ * install target", and that is where the similarity ends — the administrator's next
  * move is different enough that collapsing them costs a support round trip:
  *
  * - a team 404 means a group id that is wrong or a team that was deleted;
@@ -393,7 +393,7 @@ export class ChatNotFoundError extends TeamsProvisionerError {
  * {@link sentPermissionCount}. A request that carried the set and was still
  * refused points at the ROLE; a request that carried none points at the
  * resolution that produced none. Reporting both as "grant the role" sent the
- * operator to a portal blade that was already correct
+ * administrator to a portal blade that was already correct
  * (byte5ai/idaria-m365-connector 0.8.2).
  *
  * Deterministic: no retry makes a missing grant appear, so it is excluded from
@@ -421,7 +421,7 @@ export class RscPermissionsMismatchError extends TeamsProvisionerError {
   ) {
     super(
       // Graph's own code stays in the text verbatim: consumers (the idaria
-      // middleware among them) duck-type on it rather than importing this
+      // kernel among them) duck-type on it rather than importing this
       // class, so removing it would silently reclassify the failure.
       `rsc_permissions_mismatch: '${step}' was refused with ` +
         'ResourceSpecificPermissionsMismatch — ' +
@@ -453,7 +453,7 @@ export class RscPermissionsMismatchError extends TeamsProvisionerError {
  * PRE-FLIGHT, BY DESIGN. This is thrown from the SHAPE of the id
  * (`classifyInstallTarget`), before a token is fetched or a request is sent,
  * because the alternative is a Graph 404 whose message names none of the
- * actual problem. {@link hint} carries the remedy in operator language — for
+ * actual problem. {@link hint} carries the remedy in administrator language — for
  * the channel case, that an app is installed into the channel's TEAM.
  *
  * Deterministic: retrying the identical id cannot help, so it is excluded from
@@ -466,7 +466,7 @@ export class InstallTargetMismatchError extends TeamsProvisionerError {
   public readonly targetKind: string;
   /** Which step refused it, e.g. `chats.installedApps.add`. */
   public readonly step: string;
-  /** Operator-facing remedy, from the classification. */
+  /** Administrator-facing remedy, from the classification. */
   public readonly hint: string;
 
   constructor(
@@ -495,25 +495,25 @@ export class InstallTargetMismatchError extends TeamsProvisionerError {
 // rejected for the UPLOAD even with `AppCatalog.ReadWrite.All` assigned as an
 // app role. No amount of admin consent changes that.
 //
-// So exactly one step of the chain runs on a user token, and the middleware
+// So exactly one step of the chain runs on a user token, and the kernel
 // has to tell three failure modes apart because each carries a DIFFERENT
-// operator instruction:
+// administrator instruction:
 //
-//   - {@link DelegatedSignInRequiredError}  → "no admin has signed in yet"
+//   - {@link DelegatedSignInRequiredError}  → "no administrator has signed in yet"
 //     → start the device-code flow.
 //   - {@link DelegatedConsentRequiredError} → "signed in, but the tenant never
-//     consented to the delegated scope" → send an admin to the consent URL.
+//     consented to the delegated scope" → send an administrator to the consent URL.
 //   - {@link DelegatedTokenExpiredError}    → "the stored token stopped
 //     working" → refresh, or sign in again when the refresh token is dead too.
 //
-// Collapsing these into one error is what makes an operator retry the wrong
+// Collapsing these into one error is what makes an administrator retry the wrong
 // remedy three times — hence three classes.
 // ---------------------------------------------------------------------------
 
 /**
  * The delegated catalog upload was attempted without a delegated token.
  *
- * Neither a misconfiguration nor transient: it means no tenant admin has
+ * Neither a misconfiguration nor transient: it means no tenant administrator has
  * completed the one-time device-code sign-in yet. The caller's next move is to
  * start that flow — never to retry the upload.
  */
@@ -527,7 +527,7 @@ export class DelegatedSignInRequiredError extends TeamsProvisionerError {
     super(
       `delegated_sign_in_required: '${step}' needs a delegated (user) access ` +
         'token. Microsoft Graph does not support application permissions for ' +
-        'publishing to the tenant app catalog, so one tenant admin has to ' +
+        'publishing to the tenant app catalog, so one tenant administrator has to ' +
         'complete the device-code sign-in once. Required delegated scope(s): ' +
         requiredScopes.join(', '),
     );
@@ -542,9 +542,9 @@ export class DelegatedSignInRequiredError extends TeamsProvisionerError {
  * delegated scope — distinct from "nobody signed in" and from "token expired".
  *
  * `AppCatalog.ReadWrite.All` is an admin-consent-required delegated scope, so a
- * non-admin sign-in — or a tenant whose user-consent policy is "do not allow
+ * non-administrator sign-in — or a tenant whose user-consent policy is "do not allow
  * user consent" — lands here. {@link adminConsentUrl} is the exact link to hand
- * an admin; it carries only the public client id, never a secret.
+ * an administrator; it carries only the public client id, never a secret.
  */
 export class DelegatedConsentRequiredError extends TeamsProvisionerError {
   /** Delegated scopes that lack tenant consent. */
@@ -587,13 +587,13 @@ export class DelegatedConsentRequiredError extends TeamsProvisionerError {
  *   in again.
  */
 export class DelegatedTokenExpiredError extends TeamsProvisionerError {
-  /** Diagnostic only — for logs and operator copy. Callers decide on
+  /** Diagnostic only — for logs and administrator copy. Callers decide on
    *  {@link recoverableByRefresh}, never on this. */
   public readonly reason: 'access-token-expired' | 'refresh-token-invalid';
   /**
    * `true` when a refresh exchange can fix this without a human.
    *
-   * REQUIRED by the `teamsProvisioner@1` contract (ADR 0403 in the core): set
+   * REQUIRED by the `teamsProvisioner@1` contract (ADR 0403 in the kernel): set
    * on every instance, and the ONLY field a caller decides on. Kernels with
    * ADR 0403 refresh silently on a literal `true` and treat anything else as
    * "a human signs in again"; they no longer derive it from `reason`.
@@ -610,7 +610,7 @@ export class DelegatedTokenExpiredError extends TeamsProvisionerError {
             'exchange the stored refresh token for a fresh one and retry'
         : 'delegated_token_expired: Entra rejected the stored refresh token ' +
             '(revoked, expired, or invalidated by a credential/policy change) ' +
-            '— a tenant admin has to complete the device-code sign-in again',
+            '— a tenant administrator has to complete the device-code sign-in again',
       cause,
     );
     this.name = 'DelegatedTokenExpiredError';
@@ -655,7 +655,7 @@ export class DeviceCodeFlowError extends TeamsProvisionerError {
  * DISTINCT FROM {@link DelegatedSignInRequiredError} on purpose. That one
  * explains the catalog-publish situation ("Graph supports no application
  * permission for this verb"), which is a different fact about a different
- * endpoint; reusing it for a chat listing would hand the operator a sentence
+ * endpoint; reusing it for a chat listing would hand the administrator a sentence
  * about the app catalog while they are looking at a target picker.
  *
  * DISTINCT FROM {@link DelegatedConsentRequiredError} too: nothing has been
@@ -663,7 +663,7 @@ export class DeviceCodeFlowError extends TeamsProvisionerError {
  * raised before a Graph call is spent producing a misleading answer.
  *
  * Both reasons share one remedy — run the device-code sign-in again — but
- * they read very differently to an operator, so {@link reason} carries which
+ * they read very differently to an administrator, so {@link reason} carries which
  * one it is instead of forcing a caller to parse the message.
  */
 export class DelegatedScopeRequiredError extends TeamsProvisionerError {
@@ -687,7 +687,7 @@ export class DelegatedScopeRequiredError extends TeamsProvisionerError {
         ? `delegated_scope_required: '${step}' reads on behalf of the signed-in ` +
             'administrator and no delegated credential was passed. Microsoft ' +
             'Graph offers no tenant-wide application-permission route for this ' +
-            'data, so an admin has to complete the device-code sign-in once. ' +
+            'data, so an administrator has to complete the device-code sign-in once. ' +
             `Required delegated scope(s): ${requiredScopes.join(', ')}`
         : `delegated_scope_required: '${step}' needs the delegated scope(s) ` +
             `${requiredScopes.join(', ')}, which the stored credential does not ` +
@@ -710,7 +710,7 @@ export class DelegatedScopeRequiredError extends TeamsProvisionerError {
  * WHY THIS DESERVES ITS OWN CLASS. `DELETE /directory/deletedItems/{id}` takes
  * the object id; both ids are GUIDs, so the wrong one does not fail loudly —
  * Graph answers a perfectly ordinary 404, indistinguishable from "already
- * purged". Reporting that as `'already-absent'` would tell an operator the
+ * purged". Reporting that as `'already-absent'` would tell an administrator the
  * `uniqueName` is free while the entry, and its 30-day reservation, is still
  * sitting in the bin — the exact shape of the confusion that cost a slug a
  * month in byte5ai/idaria#916. The error carries the id that WOULD have

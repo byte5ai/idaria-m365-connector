@@ -3,22 +3,50 @@
 Versions before 0.9.1 are described in the commit history and in the
 "since x.y.z" notes of `README.md`, `INTEGRATION.md` and `docs/`.
 
-## Unreleased
+## 0.16.0
 
-- Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed. No version bump.
+### Breaking: the kernel's glossary code names (byte5ai/idaria#2978)
+
+The kernel renamed its code names to the product glossary as a hard cut, with
+plugin-api 2.0.0. This version follows; it does not install on a kernel with
+plugin-api 1.x, and 0.15.x does not install on a kernel with 2.x.
+
+- `compat.core` is `>=2.0.0 <3.0`; the `@idaria/plugin-api` devDependency is
+  2.0.0.
+- The follow-up service is provided as `moderation.followup@1` (was
+  `facilitation.followup@1`), typed by `ModerationFollowupService` and
+  `MODERATION_FOLLOWUP_SERVICE_NAME` of plugin-api. The grant field is
+  `moderationId` (was `facilitationId`), also in the log line
+  (`moderation.followup op=… moderation=…`).
+- Own names follow: `createModerationFollowupService`,
+  `ModerationFollowupOptions`, `MODERATION_FOLLOWUP_CAPABILITY`,
+  `MODERATION_ORGANIZER_MAILBOX_FIELD`, the folder `src/moderationFollowup/`
+  and `docs/moderation-followup.md`.
+- Unchanged on purpose: the setup key `facilitation_organizer_mailbox` (a
+  stored value on installed instances; the kernel moves no setup keys of a
+  plugin), the plugin id, `teamsProvisioner@1`, `microsoft365.graph@1`,
+  `grantVerification@1`, and every Microsoft name (Graph, Bot Framework
+  `/v3/conversations`, Entra, OAuth).
+
+### Other changes
+
+- Texts use the words of the binding glossary of 2026-12-08 (`docs/terminology.md`
+  in byte5ai/idaria): administrator, kernel, integration, moderator and
+  moderation, model, instance, Microsoft Teams. This covers the README, the
+  docs, code comments, the setup guide in `manifest.yaml` and messages people
+  read; the setup field label is now "Organisator-Postfach für Moderation".
+  The code names follow the kernel (see above). The display name in the
+  manifest is now "Microsoft 365 Integration" (was "Microsoft 365 Connector");
+  the repository name, the package name, the plugin id and the setup key
+  `facilitation_organizer_mailbox` stay. The setup guide says "idaria Admin"
+  for the administration UI.
+- Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed.
 - Builds against `@idaria/plugin-api` from npm (exact `devDependency`
-  1.120.0, ADR 0405 in byte5ai/idaria) instead of a core checkout next to this
+  2.0.0, ADR 0405 in byte5ai/idaria) instead of a kernel checkout next to this
   repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
-  `../odoo-bot` is gone.
-- **`compat.core` is `>=1.120.0 <2.0`** (was `>=1.78.0`): its lower bound
-  equals that devDependency, and `npm run package` refuses to build when they
-  differ, so the plugin compiles against the oldest host it promises to
-  support. 1.120.0 is the first plugin-api version on npm. The next released
-  version therefore installs only on kernels from v0.271.1; installed versions
-  keep running. Publish it only after the instances it serves run v0.271.1 or
-  later (idaria.byte5.net runs v0.267 as of 2026-12-07).
-- No runtime change: built from the same source, `dist/` and the packaged
-  `package.json` are byte-identical to the build against the core checkout.
+  `../odoo-bot` is gone. The lower bound of `compat.core` equals that
+  devDependency, and `npm run package` refuses to build when they differ, so
+  the plugin compiles against the oldest host it promises to support.
 
 ## 0.15.0
 

@@ -67,7 +67,7 @@ describe('classifyInstallTarget — chats', () => {
 
   // REGRESSION (byte5 field test, 0.8.1). `GET /me/chats` lists these ids with
   // `chatType: 'group'`, so refusing them refused a chat Graph had just handed
-  // the operator out of their own picker.
+  // the administrator out of their own picker.
   it('classifies the legacy 19:…@thread.skype form as a group chat', () => {
     const target = classifyInstallTarget(
       '19:abc8af8ec7fc471785d3b83c4d84b667@thread.skype',
@@ -115,7 +115,7 @@ describe('classifyInstallTarget — the channel trap', () => {
 });
 
 describe('classifyInstallTarget — the ambiguous 32-hex form', () => {
-  // The value an operator actually pasted in the byte5 field test.
+  // The value an administrator actually pasted in the byte5 field test.
   const FIELD_TEST_VALUE = 'abc8af8ec7fc471785d3b83c4d84b667';
 
   it('reports ambiguity instead of guessing', () => {
@@ -133,7 +133,7 @@ describe('classifyInstallTarget — the ambiguous 32-hex form', () => {
     assert.deepEqual([...target.candidates].sort(), ['group-chat', 'team']);
   });
 
-  it('tells the operator which full form to re-enter', () => {
+  it('tells the administrator which full form to re-enter', () => {
     const target = classifyInstallTarget(FIELD_TEST_VALUE);
     assert.ok(target.kind === 'ambiguous');
     assert.match(target.hint, /thread\.v2/);

@@ -2,9 +2,9 @@
  * provisionerIdentityReset.test.ts — an identity that was deleted is over
  * (0.9.2, byte5ai/idaria#2043 rollout defect D10).
  *
- * What happened on a real tenant: a reset soft-deleted a facilitator's app
+ * What happened on a real tenant: a reset soft-deleted a moderator's app
  * registration and asked for the purge milliseconds later. The tombstone had
- * not replicated into the recycle bin, the connector answered
+ * not replicated into the recycle bin, the integration answered
  * `already-absent`, the next run RESTORED the application (same client id)
  * and re-created the bot resource under that app id. The Bot Connector has
  * answered 401 for that bot ever since, while Azure reports it healthy.
@@ -420,7 +420,7 @@ describe('no second bot resource under an app id that had one (D10, cause 3)', (
     assert.ok(vault.has(`${TEAMS_RETIRED_BOT_APP_PREFIX}:${app.value.appId}`));
   });
 
-  it('remembers it across a restart of the connector', async () => {
+  it('remembers it across a restart of the integration', async () => {
     const { provisioner, restart } = rig();
     const app = await register(provisioner);
     await createBot(provisioner, app.value.appId);

@@ -1,7 +1,7 @@
 /**
- * Address handling for the facilitation follow-up service.
+ * Address handling for the moderation follow-up service.
  *
- * The grant is the whole security boundary of this service: a facilitator may
+ * The grant is the whole security boundary of this service: a moderator may
  * reach exactly the people the kernel listed, and nobody else. Everything here
  * is pure, so the boundary can be tested without any transport.
  */

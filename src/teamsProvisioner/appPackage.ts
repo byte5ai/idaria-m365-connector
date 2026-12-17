@@ -22,7 +22,7 @@
  *
  * The rendered package ZIP contains exactly three files at the archive root
  * (`manifest.json`, `color.png`, `outline.png`); the manifest references the
- * icons by those fixed names. No filesystem is touched — this connector's
+ * icons by those fixed names. No filesystem is touched — this integration's
  * manifest declares `permissions.filesystem.scratch: false` — so the ZIP is
  * produced fully in memory by the dependency-free writer in `zip.ts`
  * (`node:zlib` deflate; see that module's doc for why no runtime dependency

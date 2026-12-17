@@ -123,13 +123,13 @@ describe('DelegatedAuthClient.startDeviceCode', () => {
     const scopes = (call.body.get('scope') ?? '').split(' ');
     assert.ok(scopes.includes(APP_CATALOG_DELEGATED_SCOPE));
     // Without offline_access there is no refresh token, and the whole
-    // "one admin sign-in per tenant" promise collapses into an hourly one.
+    // "one administrator sign-in per tenant" promise collapses into an hourly one.
     assert.ok(scopes.includes('offline_access'));
     // 0.8.0 — the sign-in also carries Chat.ReadBasic so the target picker can
     // list the administrator's chats. Graph has no tenant-wide app-only route
     // for that, so widening the sign-in is the only way to get the list.
     assert.ok(scopes.includes(CHAT_READ_DELEGATED_SCOPE));
-    // 0.14.0 — and the chat install as the signed-in administrator, so Teams
+    // 0.14.0 — and the chat install as the signed-in administrator, so Microsoft Teams
     // names them in the chat instead of a member of its own choosing.
     assert.ok(scopes.includes(CHAT_INSTALL_DELEGATED_SCOPE));
 
@@ -254,7 +254,7 @@ describe('DelegatedAuthClient.pollDeviceCode', () => {
     // access_denied is also where a Conditional Access "block device code flow"
     // policy lands — Microsoft recommends that policy, so it is a realistic
     // production answer. The AADSTS code in `reason` is the ONLY thing that
-    // tells it apart from an admin who simply clicked cancel.
+    // tells it apart from an administrator who simply clicked cancel.
     for (const error of ['authorization_declined', 'access_denied']) {
       const flowHandle = await handle();
       const result = await client([
@@ -331,7 +331,7 @@ describe('DelegatedAuthClient.pollDeviceCode', () => {
 
   it('fails loudly when the tenant issues no refresh token', async () => {
     // Silently accepting this would look fine for an hour and then start
-    // demanding an admin sign-in per upload — exactly the outcome this design
+    // demanding an administrator sign-in per upload — exactly the outcome this design
     // exists to avoid, so it has to be a hard failure at sign-in time.
     const flowHandle = await handle();
     await assert.rejects(
@@ -350,7 +350,7 @@ describe('DelegatedAuthClient.pollDeviceCode', () => {
   it('survives the process boundary: any client can poll any handle', async () => {
     // The whole reason for talking to /devicecode directly instead of using
     // MSAL's blocking helper. A restart between phase 1 and phase 2 must not
-    // strand the operator.
+    // strand the administrator.
     const flowHandle = await handle();
     const rehydrated = new DelegatedAuthClient({
       tenantId: 'a-completely-different-tenant',
@@ -380,7 +380,7 @@ describe('DelegatedAuthClient.refresh', () => {
   it('returns the ROTATED refresh token so the caller can persist it', async () => {
     // Entra hands out a new refresh token on every exchange and the old one
     // ages out. A caller that keeps writing back the original eventually needs
-    // a pointless second admin sign-in.
+    // a pointless second administrator sign-in.
     const calls: FetchCall[] = [];
     const tokens = await client(
       [
@@ -488,7 +488,7 @@ describe('a refresh asks only for the scopes the credential already has (0.14.0)
   it('does not ask a pre-0.14.0 credential for the unconsented chat-install scope', async () => {
     // Asking a refresh for a scope the tenant never consented to fails the
     // whole exchange (AADSTS65001) — catalog publishing would die with it the
-    // moment this connector version is installed.
+    // moment this integration version is installed.
     const calls: FetchCall[] = [];
     const renewed = await client([ok], calls).ensureFreshToken(stored);
     const [call] = calls;
@@ -596,14 +596,14 @@ describe('delegated sign-in status and revoke are pure', () => {
     assert.ok(status.signedIn === true && status.accessTokenStale);
   });
 
-  it('revoke tells the caller to discard, and where an admin withdraws consent', () => {
+  it('revoke tells the caller to discard, and where an administrator withdraws consent', () => {
     assert.equal(revokeInstructions(undefined).outcome, 'not-signed-in');
     const result = revokeInstructions(tokens);
     assert.equal(result.outcome, 'discard-stored-tokens');
     assert.equal(result.adminConsentUrl, adminConsentUrl(TENANT_ID, CLIENT_ID));
     // Deleting the publisher app would reserve its uniqueName for 30 days and
     // lock the tenant out of signing in (byte5ai/idaria#916) — the advice must
-    // say so rather than tempting an operator into it.
+    // say so rather than tempting an administrator into it.
     assert.match(result.note, /30 days/);
   });
 });

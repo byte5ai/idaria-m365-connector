@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { FacilitationFollowupService, PluginContext } from '@idaria/plugin-api';
+import type { ModerationFollowupService, PluginContext } from '@idaria/plugin-api';
 
 import { activate } from '../src/plugin.js';
 import * as barrel from '../src/index.js';
@@ -198,20 +198,20 @@ describe('activate() — service registration', () => {
     await handle.close();
   });
 
-  it('publishes facilitation.followup, answering not_configured until a mailbox is set', async () => {
+  it('publishes moderation.followup, answering not_configured until a mailbox is set', async () => {
     const { ctx, provided, logs } = fakeContext();
 
     const handle = await activate(ctx);
-    const followup = provided.get('facilitation.followup') as
-      | FacilitationFollowupService
+    const followup = provided.get('moderation.followup') as
+      | ModerationFollowupService
       | undefined;
     assert.ok(followup, 'published even without the optional setup field');
     const result = await followup.sendMail(
-      { facilitationId: 'fac-1', allowed: ['anna@contoso.example'] },
+      { moderationId: 'fac-1', allowed: ['anna@contoso.example'] },
       { recipients: ['anna@contoso.example'], subject: 'Protocol', body: 'Decisions' },
     );
     assert.equal(result.outcome === 'refused' && result.code, 'not_configured');
-    assert.ok(logs.some((l) => l.includes("'facilitation.followup' published")));
+    assert.ok(logs.some((l) => l.includes("'moderation.followup' published")));
     await handle.close();
   });
 
@@ -226,7 +226,7 @@ describe('activate() — service registration', () => {
       [
         MICROSOFT365_SERVICE_NAME,
         TEAMS_PROVISIONER_SERVICE_NAME,
-        'facilitation.followup',
+        'moderation.followup',
       ].sort(),
     );
   });
@@ -310,11 +310,11 @@ describe('createTeamsProvisioner — capability assembly', () => {
       'getDelegatedSignInStatus',
       'refreshDelegatedToken',
       'revokeDelegatedSignIn',
-      // The honest name of the sign-out (0.15.0, ADR 0403 in the core). The
+      // The honest name of the sign-out (0.15.0, ADR 0403 in the kernel). The
       // old name above stays: kernels before ADR 0403 require it.
       'forgetLocalDelegatedTokens',
       // Install-target ENUMERATION (0.8.0) — the lists a picker offers so an
-      // operator never types a team or chat id by hand.
+      // administrator never types a team or chat id by hand.
       'listTeams',
       'listChats',
       // Reset primitives (0.8.0). deleteAppRegistration and deleteBot above
@@ -334,7 +334,7 @@ describe('createTeamsProvisioner — capability assembly', () => {
 
   it('answers listChats with a typed sign-in verdict, not a network call', async () => {
     // The whole delegated story in one assertion: chat listing cannot run on
-    // the connector's application credentials, because Graph offers no
+    // the integration's application credentials, because Graph offers no
     // tenant-wide app-only route for chats at all. A consumer must learn that
     // from a typed error, not from a 403 it has to interpret — and learning it
     // must not cost a Graph round trip, hence the trap fetch.
@@ -456,8 +456,8 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.8.2 — installs carry the app's declared resource-specific consent
     //         (`consentedPermissionSet`) in BOTH directions; without it Graph
     //         refuses every install of our seven-RSC packages.
-    // 0.9.0 — `facilitation.followup@1`: free/busy, invitations and protocol
-    //         mail for native facilitators (#18, epic byte5ai/idaria#2043).
+    // 0.9.0 — `moderation.followup@1`: free/busy, invitations and protocol
+    //         mail for native moderators (#18, epic byte5ai/idaria#2043).
     // 0.9.1 — Graph errors arrive whole and structured; the chat listing pages
     //         to the end and reports truncation (byte5ai/idaria#2043 D7, D8).
     // 0.9.2 — a deleted identity is over: honest purge, no restore, no second
@@ -473,7 +473,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     // 0.12.1 — `microsoft365.graph@1` under `provides:` (byte5ai/idaria#1779).
     // 0.13.0 — product rename: plugin id `@idaria/integration-microsoft365`.
     // 0.13.1 — chat member names through $batch, wider listing bounds.
-    assert.equal(pkg.version, '0.15.0');
+    assert.equal(pkg.version, '0.16.0');
     assert.ok(
       manifest.includes(`version: "${pkg.version}"`),
       'manifest.yaml must carry the same version as package.json',
@@ -549,7 +549,7 @@ describe('manifest.yaml / package.json hub edits', () => {
     const first = manifest.indexOf('appRoleAssignments');
     const last = manifest.lastIndexOf('appRoleAssignments');
     assert.ok(first !== -1 && last !== first, 'appRoleAssignments note must be bilingual');
-    assert.match(manifest, /restart the middleware/);
-    assert.ok(manifest.includes('Middleware neu starten'));
+    assert.match(manifest, /restart the kernel/);
+    assert.ok(manifest.includes('Kernel neu starten'));
   });
 });
