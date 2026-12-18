@@ -40,7 +40,7 @@
  * `GET /users/{id}/chats`, i.e. one user at a time. Enumerating a tenant that
  * way means listing every user and paging each one's chats — O(users) round
  * trips to build a list that would then show an administrator thousands of
- * conversations they are not in. That is not a slower version of the right
+ * chats they are not in. That is not a slower version of the right
  * answer, it is the wrong answer.
  *
  * So the picker reads `GET /me/chats` with a DELEGATED token: exactly the
@@ -167,7 +167,7 @@ export interface ChatSummary {
   readonly chatType: ChatSummaryType;
   /**
    * Display names of the chat's members. Present for the sake of the
-   * untitled chats — without it a 1:1 conversation is an opaque `19:…` string
+   * untitled chats — without it a 1:1 chat is an opaque `19:…` string
    * in the picker, which is the problem this whole module exists to remove.
    *
    * Since 0.9.1 only a chat WITHOUT a topic carries it, and only when its

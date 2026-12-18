@@ -18,10 +18,10 @@ identity:
 
 compat:
   # Lower bound = the exact @idaria/plugin-api devDependency (ADR 0405 §8);
-  # `npm run package` checks it. 2.0.0 (0.16.0): the kernel renamed its code
-  # names to the product glossary as a hard cut (byte5ai/idaria#2978) and
-  # refuses a package whose range does not admit plugin-api 2.x.
-  core: ">=2.0.0 <3.0"
+  # `npm run package` checks it. 2.x (0.16.0): the kernel renamed its code
+  # names to the product glossary as a hard cut and refuses a package whose
+  # range does not admit plugin-api 2.x. 0.16.0 builds against 2.4.0.
+  core: ">=2.4.0 <3.0"
   node: ">=20"
 
 lifecycle:

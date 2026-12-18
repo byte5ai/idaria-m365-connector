@@ -349,7 +349,7 @@ export interface TeamsProvisionerAccessor {
    * (`19:…@unq.gbl.spaces`).
    *
    * Not a variant of {@link installToTeam} but its peer: an agent belongs
-   * wherever the conversation is, and for most installs that is a group chat,
+   * wherever the chat is, and for most installs that is a group chat,
    * which had no path here before. Runs on APPLICATION permissions
    * (`TeamsAppInstallation.ReadWriteForChat.All`) — no delegated sign-in, no
    * protected-API request form — unless the caller passes
@@ -438,7 +438,7 @@ export interface TeamsProvisionerAccessor {
    * application-permission route for listing chats at all. Bare `GET /chats`
    * is delegated-only, and the application form is the per-user
    * `GET /users/{id}/chats`, which would mean enumerating every user in the
-   * tenant to assemble a list of conversations the administrator is mostly not in.
+   * tenant to assemble a list of chats the administrator is mostly not in.
    * See `targets.ts` for the full reasoning.
    *
    * WHAT THIS COSTS THE ADMINISTRATOR: the sign-in now asks for `Chat.ReadBasic` in

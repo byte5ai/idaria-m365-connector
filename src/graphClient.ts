@@ -204,7 +204,7 @@ export class GraphClient {
 
   /**
    * Fetch a Teams CHANNEL message (a thread root or one of its replies). The
-   * channel counterpart of {@link fetchChatMessage}: a channel conversation
+   * channel counterpart of {@link fetchChatMessage}: a channel thread
    * (`19:…@thread.tacv2;messageid=<root>`) is not a chat, and
    * `/chats/{id}/messages/{id}` answers 404 "Invalid ThreadId" for it.
    * Needs `ChannelMessage.Read.Group` (RSC) or `ChannelMessage.Read.All`.
@@ -336,7 +336,7 @@ export class GraphClient {
    * userPrincipalName, which can differ from the real email. null when the user has no mailbox,
    * the id is unknown, or the read isn't permitted (logged, returns null rather than throwing).
    * Used by the Microsoft Teams channel to key a Conductor binding by email even in 1:1 chats, where the
-   * conversation roster does not expose member email.
+   * chat roster does not expose member email.
    */
   async getUserMail(aadObjectId: string): Promise<string | null> {
     const token = await this.accessToken();
