@@ -11,8 +11,8 @@ The kernel renamed its code names to the product glossary as a hard cut, with
 plugin-api 2.0.0. This version follows; it does not install on a kernel with
 plugin-api 1.x, and 0.15.x does not install on a kernel with 2.x.
 
-- `compat.core` is `>=2.4.0 <3.0`; the `@idaria/plugin-api` devDependency is
-  2.4.0, the version of the next kernel release.
+- `compat.core` is `>=2.6.0 <3.0`; the `@idaria/plugin-api` devDependency is
+  2.6.0, the version of kernel release v0.317.0.
 - The follow-up service is provided as `moderation.followup@1` (was
   `facilitation.followup@1`), typed by `ModerationFollowupService` and
   `MODERATION_FOLLOWUP_SERVICE_NAME` of plugin-api. The grant field is
@@ -42,7 +42,7 @@ plugin-api 1.x, and 0.15.x does not install on a kernel with 2.x.
   for the administration UI.
 - Packaging: `npm run package` now runs `tsc` itself on an empty `dist/` (no `composite`, no build-info cache) and stops on type errors, so the ZIP can no longer miss a module or carry files of deleted sources (byte5ai/idaria-plugin-starter#15). `npm run build` beforehand is no longer needed.
 - Builds against `@idaria/plugin-api` from npm (exact `devDependency`
-  2.4.0, ADR 0405 in byte5ai/idaria) instead of a kernel checkout next to this
+  2.6.0, ADR 0405 in byte5ai/idaria) instead of a kernel checkout next to this
   repository; `npm ci` is the whole setup. The tsconfig `paths` entry to
   `../odoo-bot` is gone. The lower bound of `compat.core` equals that
   devDependency, and `npm run package` refuses to build when they differ, so

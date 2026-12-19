@@ -31,7 +31,7 @@
     "@types/node": "^25.6.0",
     "@azure/msal-node": "^2.16.2",
     "@microsoft/microsoft-graph-client": "^3.0.7",
-    "@idaria/plugin-api": "2.4.0"
+    "@idaria/plugin-api": "2.6.0"
   },
   "engines": {
     "node": ">=20"
